@@ -1,24 +1,38 @@
+
 # GaitTrace
 ### Personalized AI-Powered Gait Monitoring
 
-🌐 **[Launch the Interactive GaitTrace Website](https://addiekochanik-main.github.io/gaittrace/)**
+**[Interactive Website](https://addiekochanik-main.github.io/gaittrace/)** · **[Hardware Experiments](hardware/EXPERIMENTS.md)**
 
-Explore real walking-data visualizations, anomaly detection experiments,
-model comparisons, and research findings.
+GaitTrace is an independent machine learning and embedded systems research project working toward a wearable device that learns an individual's walking patterns and identifies meaningful changes in their movement over time.
 
-**GaitTrace** is a machine learning research prototype that explores how personalized and population-based AI models can identify unusual patterns in walking sensor data.
+Inspired by my mom's experience with multiple sclerosis (MS), I started GaitTrace to investigate how personalized movement monitoring could help identify changes in gait.
 
-Inspired by my mom's experience with multiple sclerosis (MS), I wanted to investigate whether AI could learn how an individual normally walks and recognize changes in their movement.
+The project combines machine learning, embedded firmware, physical sensor data acquisition, and signal processing.
 
-**The research question:** Is it better to learn someone's walking patterns individually, from a population, or from both?
+## Current Prototype
 
-After evaluating **21 participants**, I discovered that neither personalized nor population-based models were consistently best for everyone. I then developed a **hybrid anomaly detector** combining both approaches, which achieved higher average AUROC than either standalone model across all six tested levels of simulated acceleration change.
+<p align="center">
+  <img src="hardware/media/05_assembled_prototype.png" width="500" alt="GaitTrace physical prototype">
+</p>
 
-## Key Result: Hybrid Anomaly Detection
+GaitTrace currently has a working wired motion-sensing prototype that captures six-axis IMU data at approximately 41.67 Hz, streams measurements to a computer, and performs statistical motion analysis.
 
-The hybrid model combines personalized and population anomaly scores using a fixed 50/50 weighting, with scores normalized using separate validation data.
+The next major milestone is transitioning this prototype into a wireless, ankle-mounted wearable and integrating its data with the existing machine learning pipeline.
 
-At a 50% simulated acceleration increase, it achieved **0.987 mean AUROC**, compared with 0.975 for the population model and 0.886 for the personalized model.
+## Phase 1 — Machine Learning Research
+
+The initial research investigated whether gait anomalies are better identified using personalized models, population-based models, or a combination of both.
+
+Using the [UCI Human Activity Recognition dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones), I evaluated walking recordings from 21 participants.
+
+Three approaches were developed:
+
+- **Personalized:** Isolation Forest trained on an individual's walking patterns.
+- **Population:** Isolation Forest trained on other participants' walking patterns.
+- **Hybrid:** Combines personalized and population anomaly scores using normalized 50/50 weighting.
+
+### Results
 
 ![Hybrid model comparison](results/adaptive_comparison.png)
 
@@ -31,88 +45,135 @@ At a 50% simulated acceleration increase, it achieved **0.987 mean AUROC**, comp
 | 40% | 0.878 | 0.966 | **0.978** |
 | 50% | 0.886 | 0.975 | **0.987** |
 
-*Mean AUROC across 21 participants. These results measure discrimination of artificially modified recordings, not real-world gait abnormalities.*
+*Mean AUROC across 21 participants using artificially modified walking recordings.*
 
-Participant-level bootstrap analysis found stronger evidence of hybrid improvement over the population model at 5–10% changes. Improvements at larger changes were less certain.
+The hybrid model achieved the highest mean AUROC across all six tested levels of simulated acceleration change.
 
-## How It Works
+### Additional Research Findings
 
-GaitTrace uses accelerometer and gyroscope recordings from the [UCI Human Activity Recognition dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones).
+- Personalized models were not consistently better than population-based models.
+- Accelerometer and gyroscope contributions varied depending on the type of movement change.
+- Gradual sensor drift was difficult to distinguish from normal movement.
+- False-alarm thresholds did not consistently generalize to held-out recordings.
+- Overlapping data windows inflated apparent participant-identification accuracy.
 
-Each walking window contains 2.56 seconds of six-axis sensor measurements. The system extracts **24 statistical features**, including signal means, standard deviations, RMS values, and ranges.
+<p align="center">
+  <img src="results/participant_comparison.png" width="48%" alt="Participant model comparison">
+  <img src="results/sensor_sabotage.png" width="48%" alt="Sensor fault analysis">
+</p>
 
-Three approaches are compared:
+![Window overlap investigation](results/fingerprint_leakage.png)
 
-- **Personalized model:** Isolation Forest trained on one participant's walking recordings.
-- **Population model:** Isolation Forest trained on walking data from other participants.
-- **Hybrid model:** Combines the normalized anomaly scores from both models.
+## Phase 2 — Physical Hardware & Motion Analysis
 
-Experiments use separate training, validation, and held-out test windows, with controlled modifications to acceleration, rotation, and sensor readings.
+To move beyond publicly available datasets, I assembled a physical sensing prototype and developed an independent data acquisition and analysis pipeline.
 
-## Experiments & Discoveries
+### Hardware
 
-| Experiment | Key discovery |
+- Arduino Nano ESP32
+- Arduino Modulino Movement IMU
+- Breadboard and I2C connections
+- USB-C power and serial communication
+
+
+<p align="center">
+  <img src="hardware/media/01_hardware_components.png" height="180" alt="Hardware components">
+  <img src="hardware/media/02_microcontroller_test.png" height="180" alt="Microcontroller testing">
+  <img src="hardware/media/03_breadboard_setup.png" height="180" alt="Breadboard setup">
+</p>
+
+<p align="center">
+  <img src="hardware/media/04_imu_connection.png" height="220" alt="IMU connection">
+  <img src="hardware/media/05_assembled_prototype.png" height="220" alt="Assembled prototype">
+</p>
+
+<p align="center">
+  <em>Hardware development from initial components to assembled prototype.</em>
+</p>
+
+
+### Data Acquisition Pipeline
+
+```text
+Physical Movement
+    ↓
+Six-Axis IMU
+    ↓
+Arduino ESP32 Firmware
+    ↓
+USB Serial Communication
+    ↓
+Python Data Acquisition
+    ↓
+Signal Processing & Anomaly Detection
+```
+
+The embedded firmware collects timestamped three-axis acceleration and three-axis angular velocity measurements. Python scripts record the measurements, export CSV datasets, visualize signals, and perform statistical analysis.
+
+### Hardware Experiments
+
+| Experiment | Result |
 |---|---|
-| Personalized baseline | Initially detected simulated changes effectively for one participant, but this did not generalize to everyone. |
-| Multi-participant evaluation | Across 21 participants, population models were often more sensitive to larger acceleration changes. |
-| Perturbation sensitivity | Results varied depending on the type and magnitude of simulated movement changes. |
-| Training-size controls | Population models retained an advantage even when trained on the same number of windows as personalized models. |
-| AUROC evaluation | Population models generally achieved better separation for larger changes, independent of a single alert threshold. |
-| Participant-level analysis | The best-performing model varied substantially between participants. |
-| Hybrid score fusion | Combining personalized and population scores produced the highest mean AUROC at every tested acceleration-change level. |
-| Statistical reliability | Hybrid improvements were more consistently positive at smaller simulated changes than at larger ones. |
-| Sensor ablation | Accelerometer and gyroscope information contributed differently depending on the type of change. |
-| Sensor sabotage | Gradual gyroscope drift was harder to distinguish from normal recordings than noise or gain errors. |
-| False-alarm calibration | Target false-alarm rates did not reliably transfer to held-out walking windows. |
-| Gait fingerprint study | Walking features showed participant-specific structure, with limitations caused by overlapping windows. |
-| Window-overlap investigation | Excluding nearby recordings reduced apparent participant-identification accuracy considerably. |
+| Initial hardware test | Successfully recorded 1,319 IMU samples. |
+| Controlled motion | Captured stationary, rotational, and repetitive movement. |
+| Frequency estimation | Distinguished 0.86 Hz and 1.88 Hz movement frequencies. |
+| Stationary noise | Identified isolated gyroscope outliers reaching approximately ±15.6°/s. |
+| Repeatability | Three trials produced dominant frequency estimates near the intended 0.5 Hz target. |
+| Anomaly detection V1 | Detected deliberate disruptions but frequently flagged ordinary movement. |
+| Anomaly detection V2 | Concentrated anomaly flags more closely around deliberate rhythm disruptions. |
 
-### What Surprised Me
+### Movement Frequency Analysis
 
-**1. Personalization isn't automatically better.**
+Using a Fast Fourier Transform (FFT), the prototype distinguished slow and fast rhythmic movement, measuring a **2.18× difference in dominant frequency**.
 
-At a 20% simulated acceleration increase, Participant 27 achieved 0.979 AUROC using the personalized model versus 0.375 with the population model. For Participant 17, the population model achieved 0.976 versus 0.592 personalized.
+![Rhythmic motion experiment](hardware/recordings/imu_20261129_233446_rhythmic_motion.png)
 
-![Participant differences](results/participant_comparison.png)
+Three subsequent metronome-guided trials produced a mean estimated frequency of 0.5003 Hz against an intended target of 0.5 Hz.
 
-**2. More sensors don't always improve detection.**
+These results demonstrate preliminary repeatability at the available FFT resolution, rather than independently validated measurement accuracy.
 
-At a 20% simulated rotation increase, the gyroscope-only hybrid achieved **0.897 AUROC**, outperforming the combined-sensor hybrid's 0.838. However, combining sensors performed best when both acceleration and rotation were modified (0.935 AUROC).
+### Physical Motion Anomaly Detection
 
-**3. Sensor failure can resemble movement changes.**
+The initial statistical detector relied on movement intensity and variability. Its sensitivity to ordinary movement changes motivated a second detector focused on rhythmic consistency.
 
-In simulated sensor-fault tests, the hybrid model achieved 0.907 AUROC for substantial sensor noise but only **0.602 for gradual gyroscope drift** at the highest tested settings. This suggests that wearable monitoring would need separate sensor-health checks.
+V2 incorporates normalized gyroscope signals, autocorrelation, spectral entropy, dominant frequency deviation, and off-rhythm spectral energy.
 
-![Sensor fault detection](results/sensor_sabotage.png)
+![Rhythm-based anomaly detection](hardware/analysis/v2_detection.png)
 
-**4. False-alarm thresholds are difficult to calibrate.**
+When evaluated on the same subsequent recording, V2 produced fewer flags during ordinary rhythmic movement before the deliberate disruption.
 
-At a 5% target false-alarm budget and 20% acceleration increase, the hybrid model detected 46.2% of modified recordings, with an observed 7.6% false-alarm rate on unchanged test windows.
+Both detectors remain exploratory. Differences in analysis window lengths and the absence of independently verified movement labels limit direct performance comparisons.
 
-**5. A high accuracy number can be misleading.**
+**[Full Experimental Methods, Results & Limitations](hardware/EXPERIMENTS.md)**
 
-My gait fingerprint experiment initially achieved **92.2% nearest-neighbor participant accuracy** across 1,226 walking windows.
-
-But UCI HAR contains overlapping windows. When I excluded nearby recordings as potential nearest-neighbor matches, accuracy declined:
-
-| Neighboring rows excluded | Accuracy |
-|---|---:|
-| 0 | 92.2% |
-| ±10 | 83.2% |
-| ±20 | 60.4% |
-| ±50 | 51.1% |
-
-This showed that the original fingerprint accuracy was partly influenced by nearby, highly similar windows.
-
-![Window overlap evaluation](results/fingerprint_leakage.png)
+[Embedded Firmware](hardware/firmware/) · [Sensor Recordings](hardware/recordings/) · [Analysis Results](hardware/analysis/) · [Development Photos](hardware/media/)
 
 ## Tech Stack
 
-**Python · NumPy · pandas · scikit-learn · Matplotlib · Streamlit · Plotly**
+**Machine Learning & Signal Processing:** Python, NumPy, pandas, scikit-learn, FFT, Isolation Forest
+
+**Embedded Systems:** Arduino Nano ESP32, Modulino Movement IMU, C++, I2C, USB Serial, PySerial
+
+**Visualization & Deployment:** Matplotlib, Plotly, Streamlit, GitHub Pages
+
+## Repository Structure
+
+```text
+gaittrace/
+├── hardware/
+│   ├── firmware/       # Arduino sketches
+│   ├── recordings/     # Original IMU datasets
+│   ├── analysis/       # Anomaly detection results
+│   ├── media/          # Hardware development photos
+│   ├── EXPERIMENTS.md  # Hardware research documentation
+│   └── *.py            # Acquisition and analysis scripts
+├── src/                # Machine learning experiments
+├── results/            # ML results and visualizations
+├── data/               # Public dataset
+└── README.md
+```
 
 ## Run Locally
-
-Clone the repository and install dependencies:
 
 ```bash
 git clone https://github.com/addiekochanik-main/gaittrace.git
@@ -120,15 +181,12 @@ cd gaittrace
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install pyserial
 ```
 
-Download the [UCI HAR dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones) and extract it into:
+### Machine Learning
 
-```text
-data/UCI HAR Dataset/
-```
-
-Run the main experiments from the project root:
+Download the [UCI HAR dataset](https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones) and extract it into `data/UCI HAR Dataset/`.
 
 ```bash
 python src/adaptive_model.py
@@ -140,26 +198,54 @@ python src/fingerprint_study.py
 python src/fingerprint_leakage_test.py
 ```
 
-Additional comparison and sensitivity experiments are available in `src/`. Generated graphs and detailed CSV results are saved in `results/`.
+### Hardware
 
-## Limitations & Next Steps
+Install the Arduino Nano ESP32 board package and Arduino Modulino library in Arduino IDE. Select GPIO-based pin numbering and upload the IMU firmware from `hardware/firmware/`.
 
-**GaitTrace is currently a research prototype**
+Configure the serial port in `hardware/collect_imu.py` for your connected device.
 
-The dataset contains smartphone recordings of everyday activities, not longitudinal clinical gait measurements. Artificial signal perturbations are not equivalent to real neurological gait changes, and overlapping walking windows limit the independence of the evaluation.
+```bash
+python hardware/collect_imu.py
+python hardware/visualize_imu.py
+```
 
-The hybrid uses fixed weights, and its results require further validation on independent walking sessions and wearable recordings.
+Analyze existing recordings without connecting the hardware:
 
-Next steps includ collecting motion data using an **Arduino Nano ESP32 wearable**, and investigating adaptive models that can adjust to an individual's movement patterns over time.
+```bash
+python hardware/analyze_noise.py
+python hardware/analyze_repeatability.py
+python hardware/detect_irregular_motion.py
+python hardware/detect_irregular_motion_v2.py
+```
 
-## About the Project
+Additional instructions and experimental protocols are available in [EXPERIMENTS.md](hardware/EXPERIMENTS.md).
 
-Built solo during **Horowitz Andreessen Academy SideQuest Sundays!!**.
+## Limitations
 
-GaitTrace developed from a personalized anomaly-detection baseline into a multi-participant experimental pipeline, a hybrid model, and a series of investigations into model reliability, sensor selection, and evaluation bias.
+GaitTrace is a research prototype, not a medical device.
 
-**Main takeaway:** Personalized and population-based models have different strengths. Combining their scores improved average discrimination of simulated sensor changes, but understanding when results are reliable is just as important as improving performance.
+- Public-dataset experiments evaluate simulated signal changes rather than real neurological gait abnormalities.
+- Physical hardware experiments currently use manually generated motion, not human walking.
+- The physical prototype and original hybrid ML pipeline are not yet integrated.
+- Timestamp discontinuities and stationary gyroscope outliers require further investigation.
+- Clinical accuracy and real-world gait anomaly detection have not been established.
 
----
+## Phase 3 — Wearable Development
 
-*GaitTrace — Exploring personalized movement monitoring through machine learning.*
+- [ ] Improve sensor reliability and timestamp integrity.
+- [ ] Implement Bluetooth-based wireless data transmission.
+- [ ] Develop a compact, battery-powered ankle-mounted prototype.
+- [ ] Collect independent human walking recordings.
+- [ ] Integrate physical sensor data with the hybrid ML pipeline.
+- [ ] Develop adaptive personalized movement baselines.
+- [ ] Evaluate longitudinal gait monitoring and false alarms.
+
+## Dataset Acknowledgment
+
+Anguita, D., Ghio, A., Oneto, L., Parra, X., and Reyes-Ortiz, J. L. *A Public Domain Dataset for Human Activity Recognition Using Smartphones.* ESANN, 2013.
+
+## About
+
+Built independently during **Horowitz Andreessen Academy SideQuest Sundays**.
+
+GaitTrace combines machine learning research and physical hardware development to investigate personalized, continuous movement monitoring.
