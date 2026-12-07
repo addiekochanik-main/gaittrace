@@ -6,7 +6,7 @@ from pathlib import Path
 recordings = Path(__file__).parent / "recordings" / "v2"
 
 file = max(
-    recordings.glob("*_stationary.csv"),
+    recordings.glob("*_ble_stationary_trial_1.csv"),
     key=lambda p: p.stat().st_mtime
 )
 
