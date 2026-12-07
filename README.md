@@ -14,20 +14,20 @@ The project combines embedded systems, wireless communication, sensor calibratio
 
 GaitTrace has evolved from a software-based research project into a wired motion-sensing prototype and, most recently, a compact wireless six-axis IMU system.
 
-\<p align="center">
-&#x20; \<img src="hardware/media/v1/05_assembled_prototype.png" width="45%" alt="GaitTrace V1 wired prototype">
-&#x20; \<img src="hardware/media/v2/01_initial_hardware_components.png" width="45%" alt="GaitTrace V2 hardware">
-\</p>
+<p align="center">
+  <img src="hardware/media/v1/05_assembled_prototype.png" width="45%" alt="GaitTrace V1 wired prototype">
+  <img src="hardware/media/v2/01_initial_hardware.png" width="45%" alt="GaitTrace V2 hardware">
+</p>
 
-\<p align="center">
-&#x20; \<em>V1 breadboard prototype → V2 compact wireless hardware\</em>
-\</p>
+<p align="center">
+  <em>V1 breadboard prototype → V2 compact wireless hardware</em>
+</p>
 
 ### Key Results
 
 | Achievement                                                  |           Result |
 | ------------------------------------------------------------ | ---------------: |
-| V1 wired acquisition rate                                    |       \~41.67 Hz |
+| V1 wired acquisition rate                                    |       ~41.67 Hz |
 | V2 wireless acquisition rate                                 |   16.34–16.38 Hz |
 | Observed sequence loss across two stationary wireless trials |            0.00% |
 | Gyroscope bias correction on held-out recordings             | 97.39% reduction |
@@ -54,19 +54,17 @@ V2 replaces the breadboard-based architecture with a compact Seeed Studio XIAO n
 - Python wireless acquisition using Bleak
 - Planned rechargeable battery, protective enclosure, and ankle attachment
 
-\<p align="center">
-&#x20; \<img src="hardware/media/v2/02_initial_firmware_test.png" width="30%" alt="Initial firmware testing">
-&#x20; \<img src="hardware/media/v2/03_v2_accelerometer_test.png" width="30%" alt="Accelerometer testing">
-&#x20; \<img src="hardware/media/v2/04_v2_gyroscope_test.png" width="30%" alt="Gyroscope testing">
-\</p>
+<p align="center">
+  <img src="hardware/media/v2/02_initial_firmware_test.png" width="30%" alt="Initial firmware testing">
+  <img src="hardware/media/v2/03_v2_accelerometer_test.png" width="30%" alt="Accelerometer testing">
+  <img src="hardware/media/v2/04_v2_gyroscope_test.png" width="30%" alt="Gyroscope testing">
+</p>
 
 ### Sensor Characterization & Calibration
 
 Five controlled stationary recordings were collected to characterize the onboard IMU. The accelerometer consistently measured approximately 1.03 g, while the gyroscope exhibited persistent stationary offsets.
 
 Using 4,039 samples from three floor recordings, I calculated axis-specific gyroscope offsets and evaluated their effectiveness on separate recordings.
-
-
 
 The original calibration parameters were subsequently evaluated after restarting the device and transitioning to wireless acquisition, without recalculating the offsets.
 
@@ -75,8 +73,6 @@ The original calibration parameters were subsequently evaluated after restarting
 | Held-out USB recordings |   2,693 | 4.0554°/s | 0.1058°/s | **97.39%** |
 | After power cycle       |   1,346 | 4.0729°/s | 0.1248°/s | **96.94%** |
 | Wireless recordings     |     981 | 4.0880°/s | 0.1493°/s | **96.35%** |
-
-
 
 All three evaluations achieved greater than 96% reduction in stationary angular velocity magnitude using the same calibration parameters.
 
@@ -90,7 +86,7 @@ I established BLE advertising, device discovery, wireless connections, and count
 
 An initial message formatting issue was addressed by consolidating each message into a single firmware write.
 
-\<p align="center">   \<img src="hardware/media/v2/05_bluetooth_message_test.png" width="65%" alt="Bluetooth communication test"> \</p>
+<p align="center">   <img src="hardware/media/v2/05_bluetooth_message_test.png" width="65%" alt="Bluetooth communication test"> </p>
 
 The integrated firmware transmits fixed-size, 20-byte binary packets containing:
 
@@ -131,8 +127,6 @@ The device was USB-powered during testing, with sensor data transmitted exclusiv
 
 Two controlled motion experiments evaluated the wireless prototype's response to stationary periods, slow rotation, and faster rotation.
 
-
-
 The second trial captured 489 samples, with a maximum angular velocity magnitude of 717.44°/s and maximum acceleration magnitude of 1.411 g.
 
 Both recordings demonstrated distinguishable motion phases and a return to stationary conditions.
@@ -147,7 +141,7 @@ Both recordings demonstrated distinguishable motion phases and a return to stati
 
 To move beyond publicly available datasets, I assembled an independent physical sensing prototype using an Arduino Nano ESP32, Arduino Modulino Movement IMU, solderless breadboard, and I2C connections.
 
-\<p align="center">   \<img src="hardware/media/v1/01_hardware_components.png" width="30%" alt="Hardware components">   \<img src="hardware/media/v1/03_breadboard_setup.png" width="30%" alt="Breadboard assembly">   \<img src="hardware/media/v1/04_imu_connection.png" width="30%" alt="IMU integration"> \</p>
+<p align="center">   <img src="hardware/media/v1/01_hardware_components.png" width="30%" alt="Hardware components">   <img src="hardware/media/v1/03_breadboard_setup.png" width="30%" alt="Breadboard assembly">   <img src="hardware/media/v1/04_imu_connection.png" width="30%" alt="IMU integration"> </p>
 
 I developed embedded firmware and a Python acquisition pipeline to record, visualize, and analyze timestamped six-axis motion measurements over USB serial.
 
@@ -167,8 +161,6 @@ I developed embedded firmware and a Python acquisition pipeline to record, visua
 
 Using a Fast Fourier Transform (FFT), the prototype distinguished slow and fast rhythmic movement, measuring a **2.18× difference in dominant frequency**.
 
-
-
 Three subsequent metronome-guided trials produced a mean estimated frequency of 0.5003 Hz against an intended target of 0.5 Hz.
 
 These results demonstrate preliminary repeatability at the available FFT resolution, rather than independently validated measurement accuracy.
@@ -178,8 +170,6 @@ These results demonstrate preliminary repeatability at the available FFT resolut
 I developed two statistical detectors using independently collected sensor recordings.
 
 The initial detector relied on movement intensity and variability. Its sensitivity to ordinary movement changes motivated a second detector focused on rhythmic consistency using dominant frequency deviation, autocorrelation, spectral entropy, and off-rhythm spectral energy.
-
-
 
 | Metric                                         | Intensity-based | Rhythm-based |
 | ---------------------------------------------- | --------------: | -----------: |
@@ -204,8 +194,6 @@ Three Isolation Forest approaches were evaluated:
 - **Population:** Trained on other participants' walking patterns.
 - **Hybrid:** Combines normalized personalized and population anomaly scores.
 
-
-
 | Simulated acceleration change | Personalized | Population |    Hybrid |
 | ----------------------------- | -----------: | ---------: | --------: |
 | 5%                            |        0.610 |      0.582 | **0.619** |
@@ -215,7 +203,7 @@ Three Isolation Forest approaches were evaluated:
 | 40%                           |        0.878 |      0.966 | **0.978** |
 | 50%                           |        0.886 |      0.975 | **0.987** |
 
-*Mean AUROC across 21 participants using artificially modified walking recordings.*
+*Mean AUROC across 21 participants using artificially modified walking recordings.**
 
 The hybrid model achieved the highest mean AUROC across all six tested levels of simulated acceleration change.
 
@@ -322,10 +310,11 @@ Additional experimental protocols, V1 hardware instructions, and reproduction de
 
 ## Dataset Acknowledgment
 
-Anguita, D., Ghio, A., Oneto, L., Parra, X., and Reyes-Ortiz, J. L. *A Public Domain Dataset for Human Activity Recognition Using Smartphones.* ESANN, 2013.
+Anguita, D., Ghio, A., Oneto, L., Parra, X., and Reyes-Ortiz, J. L. **A Public Domain Dataset for Human Activity Recognition Using Smartphones.** ESANN, 2013.
 
 ## About
 
 Built independently during **Horowitz Andreessen Academy SideQuest Sundays**.
 
 GaitTrace combines machine learning research and physical hardware development to investigate personalized, continuous movement monitoring.
+
