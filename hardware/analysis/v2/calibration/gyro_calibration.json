@@ -1,0 +1,16 @@
+{
+    "device": "XIAO nRF52840 Sense",
+    "units": "degrees_per_second",
+    "method": "stationary_mean_bias",
+    "calibration_files": [
+        "imu_v2_20261206_143122_stationary_floor_trial_1.csv",
+        "imu_v2_20261206_143456_stationary_floor_trial_2.csv",
+        "imu_v2_20261206_143605_stationary_floor_trial_3.csv"
+    ],
+    "sample_count": 4039,
+    "gyroscope_bias": {
+        "gx": 1.2105545927209707,
+        "gy": -3.475632582322357,
+        "gz": 1.6707625649913342
+    }
+}
