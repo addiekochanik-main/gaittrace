@@ -1,0 +1,3 @@
+recording,samples,raw_mean_magnitude,corrected_mean_magnitude,reduction_percent
+imu_v2_20261206_224310_ble_stationary_trial_1.csv,491,4.091870018658578,0.15030314947255233,96.32678582684242
+imu_v2_20261206_225228_ble_stationary_trial_2.csv,490,4.0841857807389115,0.14820551272708946,96.37123478990527
