@@ -1,14 +1,19 @@
+
+import argparse
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-recordings = Path(__file__).parent / "recordings" / "v2"
-
-file = max(
-    recordings.glob("*_ble_controlled_motion_trial_2.csv"),
-    key=lambda p: p.stat().st_mtime
+parser = argparse.ArgumentParser(
+    description="Visualize GaitTrace V2 IMU recordings"
 )
+
+parser.add_argument("file", type=Path)
+parser.add_argument("--title", default="IMU Recording")
+args = parser.parse_args()
+
+file = args.file
 
 df = pd.read_csv(file)
 
@@ -29,7 +34,7 @@ fig, axes = plt.subplots(
 )
 
 fig.suptitle(
-    "GaitTrace V2 | Wireless Controlled Motion",
+    f"GaitTrace V2 | {args.title}",
     fontsize=16,
     fontweight="bold"
 )
@@ -68,8 +73,7 @@ plt.savefig(output, dpi=300, bbox_inches="tight")
 
 print(f"\nRecording: {file.name}")
 print(f"Samples: {len(df)}")
-
-print("\nGaitTrace V2 | Wireless Controlled Motion")
+print(f"\nGaitTrace V2 | {args.title}")
 
 print(
     df[
