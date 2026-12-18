@@ -3,11 +3,13 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "htt
 import {getFirestore,collection,doc,query,orderBy,limitToLast,onSnapshot,getDocsFromServer,writeBatch} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import {decode,makeTracker,sample,stats,SAMPLE_COLUMNS,EVENT_COLUMNS} from "./cloud-core.js";
 
-const firebaseConfig={
- apiKey:"AIzaSyA10C38XRGimu5U5-ksvbCzqf8m9nsT7Hg",
- authDomain:"gaittrace.firebaseapp.com",projectId:"gaittrace",
- storageBucket:"gaittrace.firebasestorage.app",messagingSenderId:"923923315688",
- appId:"1:923923315688:web:d1d24a0b15346a899c425d"
+const firebaseConfig = {
+  apiKey: "AIzaSyA1OC38XRGimu5U5-ksvbCzqf8m9nsT7Hg",
+  authDomain: "gaittrace.firebaseapp.com",
+  projectId: "gaittrace",
+  storageBucket: "gaittrace.firebasestorage.app",
+  messagingSenderId: "923923315688",
+  appId: "1:923923315688:web:d1d24a0b15346a899c425d"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
