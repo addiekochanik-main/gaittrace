@@ -7,3 +7,14 @@ __pycache__/
 .venv-1/
 __pycache__/
 .DS_Store
+
+# Local application files
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+.access_key
+.env
+.env.*
+/recordings/
+.DS_Store
