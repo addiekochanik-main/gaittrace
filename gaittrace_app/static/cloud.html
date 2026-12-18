@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b18"><title>GaitTrace · Cloud recorder</title>
+<link rel="stylesheet" href="app.css?v=4">
+<style>
+.cloud{max-width:1100px;margin:auto;padding:clamp(16px,4vw,36px)}
+.cloud header,.cloud .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cloud .card{margin:16px 0;padding:20px;min-width:0}
+.cloud .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.cloud label{display:grid;gap:6px;min-width:0}.cloud input,.cloud select{width:100%;min-width:0;padding:12px;border:1px solid #7583a45c;border-radius:10px;background:#101828;color:#eef5ff;font:inherit}
+.cloud button{font:inherit;cursor:pointer;min-height:44px;white-space:normal}
+.cloud .action{background:#78e6ff;border:0;border-radius:12px;padding:12px 18px;color:#07101e;font-weight:700}
+.cloud .secondary{background:#172236;border:1px solid #7583a45c;border-radius:12px;padding:10px 14px;color:#eef5ff}
+.cloud button:disabled{opacity:.45;cursor:default}
+.cloud .conditions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+.cloud .conditions button{border:1px solid var(--cc);background:#131c2c;color:#eef5ff;border-radius:12px;padding:12px}
+.cloud .conditions button.active{background:var(--cc);color:#091222;font-weight:700}
+.cloud .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cloud .metric{padding:14px;background:#0d1525;border:1px solid #7583a42b;border-radius:12px;overflow-wrap:anywhere}
+.cloud .metric strong{display:block;font-size:clamp(20px,3vw,30px);font-variant-numeric:tabular-nums}
+.cloud canvas{width:100%;height:190px;display:block}
+.cloud .small{overflow-wrap:anywhere}.cloud [hidden]{display:none!important}
+.cloud .warning{color:#ffd27a}.cloud .good{color:#70f3c1}
+</style>
+</head>
+<body><main class="cloud">
+<header><div class="brand"><div class="brand-mark">⌁</div><div class="brand-name">gait<i>trace</i></div></div><a href="../../index.html" class="secondary">Local / research home</a></header>
+<h1>Cloud recording</h1><p class="muted">Direct wearable recording and remote monitoring. Research prototype · not a medical device.</p>
+<section id="login" class="card"><h2>Sign in</h2><form id="loginForm" class="fields">
+<label>Email<input id="email" type="email" required autocomplete="username"></label>
+<label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+<button class="action" type="submit">Sign in</button></form></section>
+<p id="message" role="status" aria-live="polite"></p>
+<div id="workspace" hidden>
+<section class="card"><div class="row"><div><h2 id="modeTitle">Wearable</h2><p id="identity" class="muted small"></p></div><button id="logout" class="secondary">Sign out</button></div>
+<div class="row"><button id="connect" class="action">Connect wearable</button><button id="disconnect" class="secondary" disabled>Disconnect</button></div>
+<p id="bleStatus">Not connected. On iPhone, open in Bluefy.</p><p class="small muted">Cloud monitor on another device needs only sign-in; do not connect its Bluetooth.</p>
+<div class="fields"><label>Participant<select id="participant"><option>P01</option><option>P02</option></select></label><label>Session type<select id="stype"><option value="baseline">Baseline</option><option value="experimental">Experimental</option><option value="test">Test</option></select></label><label>Notes (no personal information)<input id="notes" maxlength="180" placeholder="e.g. flat hallway"></label></div>
+<div class="row" style="margin-top:16px"><button id="start" class="action" disabled>Start recording</button><button id="stop" class="secondary" disabled>Stop &amp; save</button></div>
+<p id="recordStatus" class="muted">Preview only — not recording.</p>
+<div id="conditions" class="conditions"></div></section>
+<section class="card"><h2>Live signal</h2><p class="small muted" id="chartSource">Local Bluetooth preview</p><div class="metrics"><div class="metric">Samples<strong id="count">0</strong></div><div class="metric">Device rate<strong id="rate">—</strong></div><div class="metric">Missing sequences<strong id="missing">0</strong></div><div class="metric">Cloud status<strong id="sync">Idle</strong></div></div><p class="small muted">X <span style="color:#ff7b87">●</span> Y <span style="color:#70f3c1">●</span> Z <span style="color:#78e6ff">●</span></p><p>Acceleration (g)</p><canvas id="acc"></canvas><p>Angular velocity (°/s)</p><canvas id="gyro"></canvas></section>
+<section class="card"><h2>Cloud sessions</h2><label>Monitor a recorded or active session<select id="sessionList"><option value="">Select a session</option></select></label><p id="remoteStatus" class="small muted"></p><div class="row"><button id="monitor" class="secondary">Monitor selected</button><button id="exportCloud" class="secondary">Download cloud session</button></div></section>
+<section class="card"><h2>Local backup on this device</h2><label>Session<select id="backupList"><option value="">Select a backup</option></select></label><div class="row" style="margin-top:10px"><button id="exportLocal" class="secondary">Download backup</button><button id="retry" class="secondary">Retry cloud upload</button></div><p id="backupStatus" class="small muted">Backup uses browser storage. Keep the page open and the screen awake. Export a copy before clearing website data.</p></section>
+</div></main>
+<script type="module">import("./cloud.js").catch(e=>{document.getElementById("message").textContent="Cloud application failed to load: "+e.message;});</script></body></html>
