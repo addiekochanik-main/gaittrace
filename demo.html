@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GaitTrace | Wearable gait research</title>
+<meta name="description" content="GaitTrace: an ankle-worn IMU prototype that learns each person's normal walking and flags deviations from their own baseline.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#0a0e19;--bg2:#0d1322;--panel:#111827;--panel2:#151e30;--line:#232e44;--line2:#33415c;--text:#ecf2ff;--muted:#9baac1;--dim:#6d7b95;--cyan:#76e1ef;--green:#73edbd;--blue:#81afff;--coral:#ff8595;--purple:#b6a2fa;--amber:#ebc771;
+--display:"Space Grotesk",system-ui,sans-serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.6 var(--sans);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.02em}
+.mono{font-family:var(--mono);font-feature-settings:"zero" 0}
+.muted{color:var(--muted)}.dim{color:var(--dim)}
+
+/* ---------- top bar ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(10,14,25,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{max-width:1320px;margin:auto;padding:14px 28px;display:flex;align-items:center;gap:28px}
+.logo{display:flex;align-items:center;gap:10px;font:700 21px/1 var(--display);letter-spacing:-.04em}
+.logo b{color:var(--cyan);font-weight:700}
+.logo svg{width:30px;height:30px}
+.navlinks{display:flex;gap:4px;margin-left:auto}
+.navlinks a{padding:8px 13px;border-radius:8px;color:var(--muted);font-size:14px;position:relative}
+.navlinks a:hover{color:var(--text)}
+.navlinks a.on{color:var(--text)}
+.navlinks a.on::after{content:"";position:absolute;left:13px;right:13px;bottom:2px;height:2px;background:var(--cyan);border-radius:2px}
+.navlinks .ext{color:var(--dim)}
+
+main{max-width:1320px;margin:auto;padding:0 28px 80px}
+.page{display:none;animation:in .45s ease}
+.page.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- shared ---------- */
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-weight:600;font-size:14px;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--cyan);color:#06121c;border-color:var(--cyan)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:default}
+.arrow{transition:transform .2s}.btn:hover .arrow{transform:translateX(3px)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+.label{font-size:13px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.pagehead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;padding:44px 0 26px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.pagehead .kicker{font:500 13px var(--mono);color:var(--cyan);margin-bottom:12px}
+.pagehead h1{font-size:clamp(32px,4.2vw,54px);line-height:1.02;letter-spacing:-.035em}
+.pagehead p{color:var(--muted);max-width:640px;margin-top:14px;font-size:16px}
+.sim-tag{font:500 12px var(--mono);color:var(--amber);border:1px dashed rgba(235,199,113,.5);padding:6px 10px;border-radius:7px;white-space:nowrap}
+
+/* ---------- home ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:center;min-height:calc(100vh - 140px);padding:30px 0 10px}
+.hero h1{font-size:clamp(46px,6.6vw,96px);line-height:.95;letter-spacing:-.05em;font-weight:700}
+.hero h1 em{font-style:normal;color:var(--cyan)}
+.hero .lead{font-size:18px;color:var(--muted);max-width:540px;margin:26px 0 30px}
+.hero .actions{display:flex;gap:12px;flex-wrap:wrap}
+.hero .fine{margin-top:26px;font-size:12.5px;color:var(--dim)}
+.stage{position:relative;min-width:0}
+.stage-hero{height:min(78vh,640px)}
+.stage canvas{display:block;width:100%!important;height:100%!important;cursor:grab;touch-action:none}
+.stage canvas:active{cursor:grabbing}
+.stage .cap{position:absolute;left:0;bottom:6px;font:12px var(--mono);color:var(--dim);pointer-events:none}
+.stage .cap b{color:var(--muted);font-weight:500}
+.ticker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:20px}
+.ticker div{padding:22px 20px;border-left:1px solid var(--line)}
+.ticker div:first-child{border-left:0;padding-left:0}
+.ticker strong{display:block;font:600 clamp(26px,3vw,40px)/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ticker span{font-size:13px;color:var(--muted)}
+.index{margin-top:70px}
+.index h2{font-size:15px;font-family:var(--mono);font-weight:500;color:var(--dim);letter-spacing:0;margin-bottom:10px}
+.index a{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.2fr) 30px;gap:20px;align-items:center;padding:26px 4px;border-top:1px solid var(--line);transition:background .2s,padding .2s}
+.index a:last-child{border-bottom:1px solid var(--line)}
+.index a:hover{background:linear-gradient(90deg,rgba(118,225,239,.06),transparent);padding-left:14px}
+.index .n{font:13px var(--mono);color:var(--dim)}
+.index .t{font:600 clamp(24px,2.8vw,34px)/1.1 var(--display);letter-spacing:-.025em}
+.index .d{color:var(--muted);font-size:14.5px}
+.index .go{color:var(--cyan);font-size:20px;transition:transform .2s}
+.index a:hover .go{transform:translateX(5px)}
+.why{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:60px;margin-top:90px;align-items:start}
+.why h2{font-size:clamp(28px,3.2vw,42px);line-height:1.08;letter-spacing:-.03em}
+.why p{color:var(--muted);font-size:16.5px;margin-bottom:16px}
+.why p strong{color:var(--text);font-weight:600}
+
+/* ---------- device ---------- */
+.explorer{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+.stage-device{height:min(72vh,640px);border:1px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at 50% 35%,#152236 0,#0b111f 70%);overflow:hidden}
+.controls{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.controls>*{pointer-events:auto}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;background:rgba(10,14,25,.78);border:1px solid var(--line2);font-size:13px;backdrop-filter:blur(8px)}
+.chip.on{border-color:var(--cyan);color:var(--cyan)}
+.chip input[type=range]{width:130px;accent-color:var(--cyan)}
+.hint{position:absolute;top:14px;left:16px;font:12px var(--mono);color:var(--dim);pointer-events:none}
+.hotspots{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--cyan);background:rgba(10,14,25,.75);color:var(--cyan);font:600 12px var(--mono);display:grid;place-items:center;transition:opacity .2s,transform .2s,background .2s}
+.hs::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(118,225,239,.35);animation:ping 2.4s infinite}
+.hs:hover,.hs.on{background:var(--cyan);color:#06121c;transform:translate(-50%,-50%) scale(1.12)}
+.hs.hide{opacity:0;pointer-events:none}
+@keyframes ping{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.7);opacity:0}}
+.parts{display:flex;flex-direction:column;gap:2px}
+.part{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 12px;border-radius:11px;text-align:left;transition:background .15s;border:1px solid transparent}
+.part:hover{background:var(--panel2)}
+.part.on{background:var(--panel2);border-color:var(--line2)}
+.part .k{font:600 12px var(--mono);color:var(--cyan);padding-top:2px}
+.part h3{font-size:15.5px;letter-spacing:-.01em}
+.part p{font-size:13px;color:var(--muted);display:none;margin-top:6px;line-height:1.55}
+.part.on p{display:block}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:34px;border-top:1px solid var(--line)}
+.specs>div{padding:22px 22px 22px 0;border-bottom:1px solid var(--line)}
+.specs h3{font-size:13px;font-family:var(--mono);color:var(--dim);font-weight:500;letter-spacing:0;margin-bottom:12px}
+.specs dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:0;font-size:13.5px}
+.specs dt{color:var(--muted)}.specs dd{margin:0;font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.validation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+.validation .panel strong{display:block;font:600 30px/1.15 var(--display);letter-spacing:-.03em;margin:6px 0 2px}
+.photos{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.photos.on{display:grid}
+.photos img{width:100%;height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+
+/* ---------- results ---------- */
+.tabs{display:inline-flex;gap:3px;border:1px solid var(--line);border-radius:11px;padding:4px;background:var(--bg2)}
+.tabs button{border-radius:8px;padding:8px 16px;color:var(--muted);font-size:14px;white-space:nowrap}
+.tabs button.active{background:var(--text);color:#06121c;font-weight:600}
+.headline{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:24px}
+.headline>div{padding:26px;border-left:1px solid var(--line)}
+.headline>div:first-child{border-left:0;background:linear-gradient(135deg,rgba(115,237,189,.08),transparent 60%)}
+.big{font:600 clamp(40px,5vw,68px)/1 var(--display);letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin:10px 0 8px}
+.big.good{color:var(--green)}
+.resgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.bars{display:grid;gap:20px;margin:24px 0 16px}
+.barRow{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;align-items:center;gap:12px;font-size:14px}
+.barTrack{height:12px;border-radius:6px;background:#1e283c;overflow:hidden;position:relative}
+.barFill{height:100%;border-radius:6px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.barValue{text-align:right;font:500 14px var(--mono)}
+.matrix{display:grid;grid-template-columns:minmax(70px,.8fr) 1fr 1fr;gap:8px;text-align:center;margin-top:20px;font-size:12px}
+.matrix div{padding:12px 4px;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:2px;min-width:0}
+.matrix strong{font:600 28px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.cell{border-radius:11px;border:1px solid #2f574c;background:#13332e;color:#a0f6cc}
+.cell.bad{background:#33212b;border-color:#5f3a47;color:#ffadba}
+.matrix .axis{color:var(--muted)}
+.quality{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.quality strong{display:block;font:600 30px/1.2 var(--display);letter-spacing:-.03em;margin:6px 0 2px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+
+.figs figure{margin:0}
+.figs figcaption{font-size:13px;color:var(--muted);margin-top:10px}
+.fighead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rocwrap{margin-top:14px;border-radius:12px;overflow:hidden;background:var(--panel);isolation:isolate}
+.darkfig{display:block;width:100%;height:auto;filter:invert(1) hue-rotate(180deg) saturate(1.5) brightness(1.08) contrast(.92);mix-blend-mode:lighten}
+#condChart{display:block;width:100%;height:auto;margin-top:12px;overflow:visible}
+#condChart .bar{transition:opacity .2s, height .7s cubic-bezier(.2,.8,.2,1), y .7s cubic-bezier(.2,.8,.2,1)}
+#condChart .dim{opacity:.22}
+.figs figure{position:relative}
+.tip{position:absolute;pointer-events:none;background:#0a0e19;border:1px solid var(--line2);border-radius:9px;padding:8px 11px;font:12px var(--mono);color:var(--text);white-space:nowrap;transform:translate(-50%,-110%);box-shadow:0 10px 30px -10px #000}
+.tip b{font-weight:500}
+.fallback{padding:26px 10px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line2);border-radius:10px;margin-top:14px}
+
+/* ---------- try it ---------- */
+.trygrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.3fr);gap:16px}
+.stage-walk{height:340px;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#16253a 0,#0b111f 72%);border:1px solid var(--line);overflow:hidden;margin-top:16px}
+.timer{font:600 52px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.statusline{color:var(--muted);font-size:13px;min-height:22px;margin-top:6px}
+.demoActions{display:flex;gap:8px;margin-top:16px}
+.demoActions .btn{flex:1;justify-content:center;padding:11px 8px}
+.conditions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.condition{border-radius:10px;border:1px solid var(--line2);background:var(--panel2);padding:11px 10px;text-align:left;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px;transition:all .15s}
+.condition .sw{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none}
+.condition.active{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,#111827);color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.readout{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0 4px}
+.readout div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:12px var(--mono);color:var(--muted)}
+.readout b{display:block;color:var(--text);font-weight:500;font-size:13px}
+.chart{display:block;width:100%;height:170px;margin:6px 0 12px}
+.timeline{height:12px;display:flex;overflow:hidden;border-radius:4px;background:#1e283c;margin:8px 0}
+.timeline span{min-width:1px}
+
+/* ---------- method ---------- */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps>div{padding:26px 22px 26px 0;border-left:1px solid var(--line);padding-left:22px}
+.steps>div:first-child{border-left:0;padding-left:0}
+.steps .n{font:12.5px var(--mono);color:var(--cyan)}
+.steps h3{font-size:20px;margin:10px 0 8px}
+.steps p{color:var(--muted);font-size:14px}
+.winlab{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:40px}
+#winCanvas{display:block;width:100%;height:230px;cursor:ew-resize;touch-action:none}
+.feat{width:100%;border-collapse:collapse;font:12.5px var(--mono)}
+.feat th{color:var(--dim);font-weight:500;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+.feat th:first-child,.feat td:first-child{text-align:left}
+.feat td{padding:7px 6px;text-align:right;border-bottom:1px solid rgba(35,46,68,.6);font-variant-numeric:tabular-nums}
+.feat td:first-child{color:var(--c)}
+.limits{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px;margin-top:60px;padding-top:40px;border-top:1px solid var(--line)}
+.limits h2{font-size:clamp(26px,2.8vw,36px);line-height:1.1}
+.limits ul{margin:0;padding:0;list-style:none}
+.limits li{padding:14px 0 14px 30px;border-bottom:1px solid var(--line);color:var(--muted);position:relative}
+.limits li::before{content:"";position:absolute;left:4px;top:24px;width:10px;height:2px;background:var(--purple)}
+
+footer{max-width:1320px;margin:auto;padding:24px 28px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:13px}
+.no3d{display:grid;place-items:center;height:100%;color:var(--muted);font-size:14px;text-align:center;padding:20px}
+
+@media(max-width:1000px){
+  .hero,.explorer,.trygrid,.winlab,.resgrid,.why,.limits{grid-template-columns:minmax(0,1fr)}
+  .hero{min-height:0;padding-top:24px}
+  .stage-hero{height:420px}
+  .ticker{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ticker div:nth-child(4){border-left:0;padding-left:0}
+  .ticker div:nth-child(n+4){border-top:1px solid var(--line)}
+  .specs{grid-template-columns:minmax(0,1fr)}
+  .validation{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps>div:nth-child(3){border-left:0;padding-left:0}
+  .steps>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .index a{grid-template-columns:44px minmax(0,1fr) 24px}
+  .index .d{display:none}
+}
+@media(max-width:640px){
+  .nav{padding:12px 16px;gap:10px;flex-wrap:wrap}
+  .navlinks{width:100%;margin-left:0;overflow-x:auto}
+  .navlinks a{padding:7px 10px;font-size:13px}
+  main{padding:0 16px 60px}
+  .pagehead{grid-template-columns:minmax(0,1fr);padding-top:36px}
+  .stage-hero{height:340px}
+  .stage-device{height:430px}
+  .headline{grid-template-columns:minmax(0,1fr)}
+  .headline>div{border-left:0;border-top:1px solid var(--line)}
+  .headline>div:first-child{border-top:0}
+  .quality,.figs,.photos{grid-template-columns:minmax(0,1fr)}
+  .ticker{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ticker div{border-left:0!important;padding-left:0!important;border-top:1px solid var(--line)}
+  .readout{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .conditions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chip input[type=range]{width:90px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><nav class="nav" aria-label="Main">
+  <a class="logo" href="#/"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23" rx="6" fill="#132a35" stroke="#2f5562"/><path d="M4 12.5h3.4l2.2-5.5 3.4 10.5 2.2-5h4.8" stroke="#76e1ef" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>gait<b>trace</b></span></a>
+  <div class="navlinks">
+    <a href="#/device" data-nav="device">Device</a>
+    <a href="#/results" data-nav="results">Results</a>
+    <a href="#/try" data-nav="try">Try it</a>
+    <a href="#/method" data-nav="method">Method</a>
+    <a class="ext" href="https://github.com/addiekochanik-main/gaittrace">GitHub ↗</a>
+  </div>
+</nav></header>
+
+<main>
+<!-- =========================== HOME =========================== -->
+<section class="page" data-page="home">
+  <div class="hero">
+    <div>
+      <h1>Every person walks <em>differently.</em></h1>
+      <p class="lead">GaitTrace is an ankle-worn motion sensor I designed and built. It learns one person's normal walking pattern and flags movement that drifts away from their own baseline, instead of comparing everyone to an average walker.</p>
+      <div class="actions">
+        <a class="btn primary" href="#/device">Take the device apart <span class="arrow">→</span></a>
+        <a class="btn" href="#/results">See measured results</a>
+      </div>
+      <p class="fine">Research prototype. Not a medical device or diagnostic tool.</p>
+    </div>
+    <div class="stage stage-hero" id="stageHome"><div class="cap"><b>GaitTrace V2</b> · drag to rotate</div></div>
+  </div>
+  <div class="ticker" aria-label="Outdoor study overview">
+    <div><strong>2</strong><span>participants</span></div>
+    <div><strong>8</strong><span>included outdoor trials</span></div>
+    <div><strong>39,450</strong><span>recorded IMU samples</span></div>
+    <div><strong>41 min</strong><span>of outdoor walking</span></div>
+    <div><strong class="good" style="color:var(--green)">0.932</strong><span>mean participant AUROC</span></div>
+  </div>
+
+  <div class="why">
+    <h2>One model per person, trained only on how that person normally walks.</h2>
+    <div>
+      <p>Most gait tools compare a person to a population average. But a stride that is unusual for one person can be completely normal for another.</p>
+      <p>GaitTrace takes a different approach: each participant records a <strong>baseline</strong> of their ordinary walking, and a model learns what is typical <strong>for them</strong>. New walking is scored by how far it moves from that personal baseline.</p>
+      <p>In a two-person outdoor study, intentional changes in walking speed were separated from normal walking with a mean AUROC of 0.932.</p>
+    </div>
+  </div>
+
+  <div class="index">
+    <h2>Explore</h2>
+    <a href="#/device"><span class="n">01</span><span class="t">The device</span><span class="d">An interactive 3D model of the wearable. Open the lid, explode the parts, see the sensor axes.</span><span class="go">→</span></a>
+    <a href="#/results"><span class="n">02</span><span class="t">Results</span><span class="d">Detection rates, false alarms and confusion matrices from held-out outdoor trials, per participant.</span><span class="go">→</span></a>
+    <a href="#/try"><span class="n">03</span><span class="t">Try it</span><span class="d">Run a simulated recording and switch walking conditions. The 3D sensor moves with the signal.</span><span class="go">→</span></a>
+    <a href="#/method"><span class="n">04</span><span class="t">Method</span><span class="d">From raw motion to an anomaly score: windows, features, Isolation Forest and the threshold.</span><span class="go">→</span></a>
+  </div>
+</section>
+
+<!-- =========================== DEVICE =========================== -->
+<section class="page" data-page="device">
+  <div class="pagehead">
+    <div><div class="kicker">01 / Device</div><h1>An ankle sensor small enough to forget you're wearing.</h1>
+      <p>Battery-powered, wireless and assembled by hand. Drag to rotate, scroll to zoom, then open it up. Click a numbered point or a part in the list.</p></div>
+  </div>
+  <div class="explorer">
+    <div class="stage stage-device" id="stageDevice">
+      <div class="hint">rendered model · drag · scroll</div>
+      <div class="hotspots" id="hotspots"></div>
+      <div class="controls">
+        <button class="chip" id="lidBtn">Open lid</button>
+        <label class="chip">Explode <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+        <button class="chip" id="axesBtn">IMU axes</button>
+        <button class="chip" id="spinBtn">Auto-rotate</button>
+      </div>
+    </div>
+    <div class="panel" style="padding:10px">
+      <div class="parts" id="parts"></div>
+    </div>
+  </div>
+
+  <div class="validation">
+    <div class="panel"><span class="label">Battery-powered samples</span><strong>991</strong><span class="note">across two validation trials</span></div>
+    <div class="panel"><span class="label">Sequence gaps</span><strong style="color:var(--green)">0</strong><span class="note">in those trials</span></div>
+    <div class="panel"><span class="label">Wireless sample rate</span><strong>16.39–16.69 <span style="font-size:16px">Hz</span></strong><span class="note">measured over BLE</span></div>
+    <div class="panel"><span class="label">Stationary gyro drift</span><strong>−94.56%</strong><span class="note">after bias calibration</span></div>
+  </div>
+
+  <div class="specs">
+    <div><h3>Hardware</h3><dl>
+      <dt>Board</dt><dd>Seeed XIAO nRF52840 Sense</dd>
+      <dt>Sensor</dt><dd>6-axis IMU (accel + gyro)</dd>
+      <dt>Battery</dt><dd>3.7 V 150 mAh LiPo</dd>
+      <dt>Harness</dt><dd>Detachable Molex PicoBlade</dd>
+      <dt>Enclosure</dt><dd>Custom ABS, internal platform</dd>
+      <dt>Mount</dt><dd>Removable ankle strap</dd></dl></div>
+    <div><h3>Wireless protocol</h3><dl>
+      <dt>Transport</dt><dd>Bluetooth Low Energy</dd>
+      <dt>Name</dt><dd>GaitTrace-V2</dd>
+      <dt>Service</dt><dd>Nordic UART (TX notify)</dd>
+      <dt>TX UUID</dt><dd>6e400003-b5a3-f393-e0a9-e50e24dcca9e</dd>
+      <dt>Packet</dt><dd>&lt;II6h · 20 bytes</dd></dl></div>
+    <div><h3>Packet layout</h3><dl>
+      <dt>uint32</dt><dd>sequence number</dd>
+      <dt>uint32</dt><dd>device time (ms)</dd>
+      <dt>int16 ×3</dt><dd>acceleration ÷ 1000 → g</dd>
+      <dt>int16 ×3</dt><dd>angular velocity ÷ 10 → °/s</dd>
+      <dt>Interval</dt><dd>≈ 60 ms</dd></dl></div>
+  </div>
+  <div style="margin-top:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <button class="btn" id="photoBtn">Show real photos</button><span class="note">The model above is rendered in your browser from the real build's dimensions.</span>
+  </div>
+  <div class="photos" id="photos">
+    <img loading="lazy" src="hardware/media/v2/wearable/14_powered_wearable.jpg" alt="Powered GaitTrace wearable" onerror="this.remove()">
+    <img loading="lazy" src="hardware/media/v2/wearable/15_internal_assembly.jpg" alt="Internal assembly" onerror="this.remove()">
+    <img loading="lazy" src="hardware/media/v2/wearable/16_ankle_mounted.jpg" alt="Wearable on the ankle" onerror="this.remove()">
+  </div>
+</section>
+
+<!-- =========================== RESULTS =========================== -->
+<section class="page" data-page="results">
+  <div class="pagehead">
+    <div><div class="kicker">02 / Results</div><h1>How well did it notice a change?</h1>
+      <p>Held-out experimental walking trials, each scored by that participant's own baseline model. Normal walking is the negative class; intentional slow and brisk walking are the positive class.</p></div>
+    <div class="tabs" role="group" aria-label="Participant"><button data-filter="all" class="active" aria-pressed="true">Combined</button><button data-filter="P01" aria-pressed="false">P01</button><button data-filter="P02" aria-pressed="false">P02</button></div>
+  </div>
+  <div class="headline" aria-live="polite">
+    <div><span class="label" id="aucLabel">Mean participant AUROC</span><div class="big good" id="auc">0.932</div><span class="note">Slow / brisk vs. normal. 1.0 = always separates, 0.5 = chance.</span></div>
+    <div><span class="label">Altered walking detected</span><div class="big" id="detect">80.2%</div><span class="note mono" id="detectN">539 / 672 altered windows</span></div>
+    <div><span class="label">Normal walking false alarms</span><div class="big" id="false">8.9%</div><span class="note mono" id="falseN">58 / 649 normal windows</span></div>
+  </div>
+  <div class="resgrid">
+    <div class="panel"><h3>Flag rate by actual walking condition</h3><p class="note" style="margin-top:4px">Share of eligible windows scored above the personalized threshold.</p><div id="bars" class="bars"></div><p class="note mono" id="eligible"></p></div>
+    <div class="panel"><h3>Confusion matrix</h3>
+      <div class="matrix"><div></div><div class="axis">Predicted<br>normal</div><div class="axis">Predicted<br>altered</div><div class="axis">Actual normal</div><div class="cell"><strong id="tn">591</strong>TN</div><div class="cell bad"><strong id="fp">58</strong>FP</div><div class="axis">Actual altered</div><div class="cell bad"><strong id="fn">133</strong>FN</div><div class="cell"><strong id="tp">539</strong>TP</div></div>
+      <p class="note" style="margin-top:14px">The model detects deviation from baseline. It does not classify slow versus brisk.</p></div>
+  </div>
+  <div class="quality">
+    <div class="panel"><span class="label">Overall packet loss</span><strong>1.12%</strong><span class="note">448 missing sequence numbers</span></div>
+    <div class="panel"><span class="label">Observed trial sampling rates</span><strong>15.6–16.3 <span style="font-size:16px">Hz</span></strong><span class="note">actual wearable rates</span></div>
+    <div class="panel"><span class="label">Eligible evaluation windows</span><strong>1,321</strong><span class="note">864 excluded · 2,185 scored</span></div>
+  </div>
+  <div class="figs">
+    <figure class="panel">
+      <div class="fighead"><h3>ROC curves</h3><span class="note mono">P01 0.971 · P02 0.893</span></div>
+      <div class="rocwrap"><img class="darkfig" src="results/wearable_validation/wearable_roc.png" alt="Measured ROC curves for the two personalized models: P01 AUROC 0.9706, P02 AUROC 0.8934" onerror="this.parentElement.style.display='none';this.parentElement.nextElementSibling.hidden=false"></div>
+      <div class="fallback" hidden>ROC figure not available in this deployment. P01 AUROC = 0.9706; P02 = 0.8934.</div>
+      <figcaption>Each curve is a separate participant model. The mean AUROC is not a pooled AUC.</figcaption>
+    </figure>
+    <figure class="panel">
+      <div class="fighead"><h3>Flag rate by walking condition</h3>
+        <span class="legend"><span><i style="--c:var(--cyan)"></i>P01</span><span><i style="--c:var(--purple)"></i>P02</span></span></div>
+      <svg id="condChart" role="img" aria-label="Flag rate by walking condition for P01 and P02"></svg>
+      <div class="tip" id="condTip" hidden></div>
+      <figcaption>Normal walking: lower is better (false alarms). Slow and brisk: higher is better (detections). Transitions and mixed labels excluded.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- =========================== TRY =========================== -->
+<section class="page" data-page="try">
+  <div class="pagehead">
+    <div><div class="kicker">03 / Try it</div><h1>Change how you walk. Watch the signal change.</h1>
+      <p>Start a simulated recording and switch walking conditions. The 3D sensor swings with the generated motion, and each switch is timestamped on the timeline, the same way labels are recorded on the real device.</p></div>
+    <span class="sim-tag">SIMULATED DATA · no wearable, no model</span>
+  </div>
+  <div class="trygrid">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3>Session</h3><span class="note mono" id="count">0 samples</span></div>
+      <div class="timer" id="timer" style="margin-top:12px">00:00</div>
+      <div class="statusline" id="status" role="status">Ready to start a simulated recording.</div>
+      <div class="demoActions"><button class="btn primary" id="start">Start</button><button class="btn" id="stop" disabled>Stop</button><button class="btn" id="reset">Reset</button></div>
+      <p class="label" style="margin-top:20px">Walking condition</p>
+      <div class="conditions" id="conditions"></div>
+      <div class="stage stage-walk" id="stageTry"><div class="cap" style="left:12px;bottom:10px"><b>side view</b> · sensor motion</div></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3>Live sensor stream</h3><span class="note mono">last 20 s · 16 Hz</span></div>
+      <div class="readout" id="readout"></div>
+      <div class="legend"><span><i style="--c:#ff8595"></i>X</span><span><i style="--c:#73edbd"></i>Y</span><span><i style="--c:#76e1ef"></i>Z</span></div>
+      <div class="note" style="margin-top:10px">Acceleration (g)</div><canvas class="chart" id="acc" aria-label="Simulated acceleration"></canvas>
+      <div class="note">Angular velocity (°/s)</div><canvas class="chart" id="gyro" aria-label="Simulated angular velocity"></canvas>
+      <div class="note">Manual walking-condition timeline</div><div class="timeline" id="timeline" role="img" aria-label="Empty condition timeline"></div>
+      <span class="note mono" id="eventText">Condition changes are timestamped during the simulation.</span>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== METHOD =========================== -->
+<section class="page" data-page="method">
+  <div class="pagehead">
+    <div><div class="kicker">04 / Method</div><h1>From ankle movement to an anomaly score.</h1>
+      <p>Personalized modeling compares new movement to what is typical for that individual, rather than imposing one universal gait pattern.</p></div>
+  </div>
+  <div class="steps">
+    <div><span class="n">01 Acquire</span><h3>Six-axis motion</h3><p>The XIAO nRF52840 Sense streams accelerometer and gyroscope readings over Bluetooth Low Energy.</p></div>
+    <div><span class="n">02 Record</span><h3>Label conditions</h3><p>Samples are timestamped and tagged with manual walking-condition labels during each trial.</p></div>
+    <div><span class="n">03 Learn</span><h3>Personal baseline</h3><p>Four-second windows, one-second step, 24 statistical features. An Isolation Forest learns normal walking.</p></div>
+    <div><span class="n">04 Evaluate</span><h3>Flag deviations</h3><p>The threshold is the 95th percentile of training scores. Only pure normal, slow and brisk windows from separate trials are evaluated.</p></div>
+  </div>
+
+  <div class="winlab">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3>Drag the window</h3><span class="sim-tag">illustrative signal</span></div>
+      <p class="note" style="margin-top:6px">Each 4-second window becomes one row of features. The next window starts 1 second later, so neighbouring windows overlap.</p>
+      <canvas id="winCanvas" aria-label="Signal with a draggable 4-second window"></canvas>
+      <div class="note mono" id="winInfo"></div>
+    </div>
+    <div class="panel">
+      <h3>24 features from this window</h3>
+      <p class="note" style="margin:6px 0 10px">6 channels × 4 statistics, computed live from the highlighted samples.</p>
+      <table class="feat" id="featTable"></table>
+    </div>
+  </div>
+
+  <div class="limits">
+    <h2>What these results establish, and what they don't.</h2>
+    <ul>
+      <li>A small outdoor feasibility study with two participants and one baseline session per participant.</li>
+      <li>Intentional walking-speed changes are experimental deviations, not evidence of disease or clinical abnormality.</li>
+      <li>Overlapping windows are correlated. Results should not be treated as 1,321 independent observations.</li>
+      <li>Transition, unlabeled and mixed-condition windows, incomplete trials and troubleshooting recordings are excluded from the reported performance. Manual label timing may still be imperfect.</li>
+      <li>Further validation across people, days, surfaces and naturally occurring gait changes is needed.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><span>GaitTrace · Outdoor wearable feasibility study · December 2026</span><span>Public demonstration · aggregate results only · no participant records</span></footer>
+
+<script type="module">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("en-US");
+const pct = (a, b) => (100 * a / b).toFixed(1) + "%";
+
+/* ======================================================================
+   3D wearable (Three.js) — built procedurally from the real build's
+   dimensions: ~54 × 30 × 14 mm enclosure, LP401730 LiPo, XIAO board.
+   Units: 1 = 1 cm.
+   ====================================================================== */
+let W3 = null;
+try {
+  const THREE = await import("three");
+  const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+  const { RoundedBoxGeometry } = await import("three/addons/geometries/RoundedBoxGeometry.js");
+  const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+  W3 = buildWearable(THREE, OrbitControls, RoundedBoxGeometry, RoomEnvironment);
+} catch (e) {
+  console.error(e);
+  document.querySelectorAll(".stage").forEach((s) => s.insertAdjacentHTML("beforeend", '<div class="no3d">3D view unavailable in this browser.</div>'));
+}
+
+function canvasTex(THREE, w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+function buildWearable(THREE, OrbitControls, RoundedBoxGeometry, RoomEnvironment) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  camera.position.set(9, 7, 11);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 7; controls.maxDistance = 30; controls.enablePan = false;
+  controls.target.set(0, 0.2, 0);
+
+  scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x0a0e19, 0.6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(6, 10, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x76e1ef, 1.4); rim.position.set(-8, 3, -6); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xb6a2fa, 0.5); fill.position.set(-4, -3, 8); scene.add(fill);
+
+  // ---------- materials ----------
+  const abs = new THREE.MeshStandardMaterial({ color: 0x232529, roughness: 0.62, metalness: 0.05 });
+  const absLid = new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.88, metalness: 0.0 });
+  const pcb = new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 0.45 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9a74a, metalness: 1, roughness: 0.28 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 1, roughness: 0.22 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xeceef0, roughness: 0.85 });
+
+  const root = new THREE.Group();       // whole wearable
+  const pivot = new THREE.Group();      // used for walking motion
+  pivot.add(root); scene.add(pivot);
+
+  // ---------- enclosure (open-top shell) ----------
+  const L = 5.4, Wd = 3.0, H = 1.25, wall = 0.18, r = 0.35;
+  function rrect(w, d, rad) {
+    const s = new THREE.Shape(), x = -w / 2, y = -d / 2;
+    s.moveTo(x + rad, y); s.lineTo(x + w - rad, y); s.quadraticCurveTo(x + w, y, x + w, y + rad);
+    s.lineTo(x + w, y + d - rad); s.quadraticCurveTo(x + w, y + d, x + w - rad, y + d);
+    s.lineTo(x + rad, y + d); s.quadraticCurveTo(x, y + d, x, y + d - rad);
+    s.lineTo(x, y + rad); s.quadraticCurveTo(x, y, x + rad, y); return s;
+  }
+  const shellShape = rrect(L, Wd, r);
+  shellShape.holes.push(rrect(L - 2 * wall, Wd - 2 * wall, r - wall));
+  const shellGeo = new THREE.ExtrudeGeometry(shellShape, { depth: H, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 12 });
+  shellGeo.rotateX(-Math.PI / 2);
+  const shell = new THREE.Mesh(shellGeo, abs);
+  const floorGeo = new THREE.ExtrudeGeometry(rrect(L, Wd, r), { depth: 0.14, bevelEnabled: false, curveSegments: 12 });
+  floorGeo.rotateX(-Math.PI / 2);
+  const floor = new THREE.Mesh(floorGeo, abs);
+  const enclosure = new THREE.Group(); enclosure.add(shell, floor); root.add(enclosure);
+
+  // inner white insulation platform
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(L - 2 * wall - 0.1, 0.03, Wd - 2 * wall - 0.1), white);
+  platform.position.y = 0.16; root.add(platform);
+
+  // ---------- battery (LP401730: 30 × 17 × 4 mm) ----------
+  const battery = new THREE.Group();
+  const batBody = new THREE.Mesh(new RoundedBoxGeometry(3.0, 0.4, 1.7, 3, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0xbfc3c9, metalness: 0.85, roughness: 0.32 }));
+  const batLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), new THREE.MeshStandardMaterial({
+    roughness: 0.5, transparent: true,
+    map: canvasTex(THREE, 1040, 600, (g, w, h) => {
+      g.fillStyle = "#e9ebee"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#2b2f36"; g.font = "600 62px Inter, Arial"; g.fillText("Li-ion Polymer Battery", 60, 120);
+      g.font = "500 54px Inter, Arial"; g.fillText("3.7V  150mAh  0.6Wh", 60, 210);
+      g.font = "500 46px JetBrains Mono, monospace"; g.fillText("LP401730", 60, 290);
+      g.font = "36px Inter, Arial"; g.fillStyle = "#5b616b";
+      ["Red (+)  Black (−)", "Do not disassemble, short-circuit", "or expose to high temperature."].forEach((t, i) => g.fillText(t, 60, 380 + i * 50));
+      g.fillStyle = "rgba(255,196,0,.62)"; g.fillRect(330, 0, 120, h); g.fillRect(820, 0, 150, h);
+    }),
+  }));
+  batLabel.rotation.x = -Math.PI / 2; batLabel.position.y = 0.205;
+  const tape = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 1.72), new THREE.MeshStandardMaterial({ color: 0xe8a316, roughness: 0.4, transparent: true, opacity: 0.85 }));
+  tape.position.set(1.25, 0, 0);
+  battery.add(batBody, batLabel, tape);
+  battery.position.set(-0.95, 0.41, -0.45);
+  root.add(battery);
+
+  // ---------- XIAO nRF52840 Sense (21 × 17.5 mm) ----------
+  const board = new THREE.Group();
+  const bw = 1.75, bd = 2.1;
+  const pcbMesh = new THREE.Mesh(new RoundedBoxGeometry(bw, 0.12, bd, 2, 0.04), pcb); board.add(pcbMesh);
+  for (let i = 0; i < 7; i++) {
+    const z = -bd / 2 + 0.25 + i * 0.27;
+    for (const sx of [-1, 1]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.13, 14), gold);
+      pad.position.set(sx * (bw / 2 - 0.12), 0.005, z); board.add(pad);
+    }
+  }
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.16, 1.0), steel);
+  shield.position.set(0, 0.14, 0.15);
+  const shieldLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.93), new THREE.MeshStandardMaterial({
+    roughness: 0.6, map: canvasTex(THREE, 512, 486, (g, w, h) => {
+      g.fillStyle = "#f2f3f4"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#1d2025"; g.font = "700 60px Inter, Arial"; g.fillText("XIAO", 40, 110);
+      g.font = "600 48px Inter, Arial"; g.fillText("nRF52840", 40, 175);
+      g.font = "500 40px Inter, Arial"; g.fillStyle = "#4a4f57"; g.fillText("Sense · BLE 5", 40, 235);
+      g.strokeStyle = "#9aa0a8"; g.lineWidth = 3; g.strokeRect(40, 300, 150, 110); g.strokeRect(220, 300, 110, 110);
+      g.font = "30px JetBrains Mono, monospace"; g.fillText("6-axis IMU", 40, 460);
+    }),
+  }));
+  shieldLabel.rotation.x = -Math.PI / 2; shieldLabel.position.set(0, 0.225, 0.15);
+  const usb = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.32, 0.72, 3, 0.12), steel);
+  usb.position.set(0, 0.2, -bd / 2 + 0.25);
+  const usbHole = new THREE.Mesh(new RoundedBoxGeometry(0.66, 0.13, 0.1, 3, 0.05), new THREE.MeshStandardMaterial({ color: 0x050505 }));
+  usbHole.position.set(0, 0.2, -bd / 2 - 0.115);
+  const imu = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.25), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.3 }));
+  imu.position.set(-0.45, 0.1, 0.82);
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x2b6cff, emissive: 0x2b6cff, emissiveIntensity: 2 });
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.08), ledMat);
+  led.position.set(0.55, 0.09, -0.45);
+  const ledLight = new THREE.PointLight(0x3b7bff, 0.8, 3); ledLight.position.set(0.55, 0.35, -0.45);
+  for (const [x, z, w2] of [[0.45, 0.85, 0.22], [0.1, 0.85, 0.14], [-0.6, -0.4, 0.16], [0.6, 0.0, 0.12]]) {
+    const smd = new THREE.Mesh(new THREE.BoxGeometry(w2, 0.06, 0.12), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: .5 }));
+    smd.position.set(x, 0.09, z); board.add(smd);
+  }
+  board.add(shield, shieldLabel, usb, usbHole, imu, led, ledLight);
+  board.position.set(1.48, 0.38, -0.05);
+  root.add(board);
+
+  // ---------- Molex PicoBlade harness: battery leads → 2-pin connector → board ----------
+  const harness = new THREE.Group(); root.add(harness);
+  const nylon = new THREE.MeshStandardMaterial({ color: 0xf1eee4, roughness: 0.5 });
+  const nylonShade = new THREE.MeshStandardMaterial({ color: 0xd9d4c6, roughness: 0.6 });
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 });
+  const tin = new THREE.MeshStandardMaterial({ color: 0xd8dade, metalness: 1, roughness: 0.3 });
+  // receptacle (battery side): wire entry on the left, mating face on the right
+  const recept = new THREE.Group();
+  const rBody = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.26, 0.34, 2, 0.03), nylon); recept.add(rBody);
+  for (const z of [-0.07, 0.07]) {           // wire entry holes
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.09, 0.09), holeMat); h.position.set(-0.212, 0, z); recept.add(h);
+  }
+  const rib = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.36), nylonShade); rib.position.set(0.02, 0.13, 0); recept.add(rib);
+  // plug (board side): latch ramp on top
+  const plug = new THREE.Group();
+  const pBody = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.22, 0.3, 2, 0.03), nylon); plug.add(pBody);
+  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.12), nylonShade); latch.position.set(-0.05, 0.13, 0); latch.rotation.z = 0.25; plug.add(latch);
+  for (const z of [-0.07, 0.07]) {           // exposed contacts on the mating face
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.035), tin); pin.position.set(-0.24, -0.02, z); plug.add(pin);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.08), holeMat); h.position.set(0.192, 0, z); plug.add(h);
+  }
+  harness.add(recept, plug);
+  // battery tab (where the leads leave the cell)
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.34), new THREE.MeshStandardMaterial({ color: 0xc9902a, roughness: 0.45 }));
+  root.add(tab);
+  // solder pads under the board for the battery leads
+  const wireMats = [new THREE.MeshStandardMaterial({ color: 0xd01f2b, roughness: 0.38 }), new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.45 })];
+  const wires = [null, null, null, null];
+  let wireKey = "";
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function tube(i, pts, mat) {
+    if (wires[i]) { harness.remove(wires[i]); wires[i].geometry.dispose(); }
+    wires[i] = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.4), 90, 0.04, 10), mat);
+    harness.add(wires[i]);
+  }
+  function updateHarness(e) {
+    const key = e.toFixed(3); if (key === wireKey) return; wireKey = key;
+    const by = battery.position.y, gy = board.position.y;
+    const cy = 0.33 + e * 1.45, cz = 1.0, split = e * 0.32;
+    const rx = 0.28 - split, px = 0.68 + split;          // connector halves pull apart when exploded
+    recept.position.set(rx, cy, cz); plug.position.set(px, cy, cz);
+    tab.position.set(0.58, by, -0.05);
+    [0, 1].forEach((k) => {
+      const dz = k ? 0.07 : -0.07, m = wireMats[k];
+      // battery tab → loop toward the front-left → into the receptacle
+      tube(k, [V(0.62, by + 0.02, -0.05 + dz), V(0.82, by - 0.04 + e * 0.1, 0.35 + dz), V(0.45, (by + cy) / 2 - 0.08, 0.8 + dz),
+               V(-0.45, cy - 0.04, 1.02 + dz), V(-0.5, cy - 0.03, 1.16 + dz), V(-0.12, cy, 1.0 + dz), V(rx - 0.21, cy, cz + dz)], m);
+      // plug → along the front wall → up to the pads under the board
+      tube(k + 2, [V(px + 0.19, cy, cz + dz), V(px + 0.55, cy - 0.04, 1.12 + dz), V(1.55, cy - 0.02, 1.15 + dz),
+               V(2.05, (cy + gy) / 2, 1.05 + dz), V(2.0, gy - 0.1, 0.92 + dz * 0.6), V(1.85, gy - 0.07, 0.78 + dz * 0.6)], m);
+    });
+  }
+
+  // ---------- lid with the hand-drawn art ----------
+  const lid = new THREE.Group();
+  const lidBody = new THREE.Mesh(new RoundedBoxGeometry(L, 0.26, Wd, 4, 0.12), absLid);
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.2, Wd - 0.2), new THREE.MeshStandardMaterial({
+    transparent: true, roughness: 0.55,
+    map: canvasTex(THREE, 1400, 760, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      const ink = "#dfe78f";
+      g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = "round"; g.lineJoin = "round";
+      const star = (cx, cy, rr, rot) => {
+        // filled five-point star with a slightly hand-drawn second stroke
+        const pts = [];
+        for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? rr * 0.46 : rr; pts.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]); }
+        g.globalAlpha = 0.9; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+        g.globalAlpha = 1; g.lineWidth = 7; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x + 4, y - 3) : g.moveTo(x + 4, y - 3))); g.closePath(); g.stroke();
+      };
+      star(170, 150, 95, 0.15); star(1230, 165, 92, -0.1); star(190, 600, 90, 0.25);
+      star(1250, 470, 95, 0.05); star(720, 620, 88, -0.2);
+      g.beginPath(); g.ellipse(560, 230, 48, 44, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(840, 230, 48, 44, 0, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 34; g.beginPath(); g.moveTo(420, 390); g.quadraticCurveTo(700, 580, 1000, 380); g.stroke();
+      g.lineWidth = 11; g.strokeStyle = "#f6f9cf"; g.beginPath(); g.moveTo(455, 398); g.quadraticCurveTo(700, 550, 965, 390); g.stroke();
+    }),
+  }));
+  art.rotation.x = -Math.PI / 2; art.position.y = 0.135;
+  lid.add(lidBody, art);
+  root.add(lid);
+  const lidClosedY = H + 0.14;
+
+  // ---------- strap (curved hook-and-loop band) ----------
+  const strapTex = canvasTex(THREE, 512, 128, (g, w, h) => {
+    g.fillStyle = "#1c1d21"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+    g.strokeStyle = "rgba(255,255,255,.05)"; for (let y = 0; y < h; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  });
+  strapTex.wrapS = strapTex.wrapT = THREE.RepeatWrapping; strapTex.repeat.set(6, 1);
+  const R = 3.7;
+  const strap = new THREE.Mesh(
+    new THREE.CylinderGeometry(R, R, 2.4, 96, 1, true, Math.PI * 0.62, Math.PI * 1.85),
+    new THREE.MeshStandardMaterial({ map: strapTex, roughness: 0.95, side: THREE.DoubleSide, color: 0xd0d0d8 }));
+  strap.rotation.x = Math.PI / 2;
+  const strapG = new THREE.Group(); strapG.add(strap); strapG.position.y = -R - 0.02;
+  // velcro tail overlapping
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 2.3, 48, 1, true, Math.PI * 1.25, Math.PI * 0.45),
+    new THREE.MeshStandardMaterial({ map: strapTex, roughness: 1, side: THREE.DoubleSide, color: 0xa8a8b0 }));
+  tail.rotation.x = Math.PI / 2; strapG.add(tail);
+  root.add(strapG);
+
+  // translucent ankle, only in walk mode
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.1, R - 0.25, 14, 48, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x9baac1, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+  leg.rotation.x = Math.PI / 2; leg.position.set(0, -R, 0);
+  root.add(leg);
+
+  // ---------- IMU axes ----------
+  const axes = new THREE.Group();
+  const mkArrow = (dir, color) => new THREE.ArrowHelper(dir, new THREE.Vector3(), 2.2, color, 0.35, 0.2);
+  axes.add(mkArrow(new THREE.Vector3(1, 0, 0), 0xff8595), mkArrow(new THREE.Vector3(0, 0, 1), 0x73edbd), mkArrow(new THREE.Vector3(0, 1, 0), 0x76e1ef));
+  axes.visible = false; root.add(axes);
+
+  // ---------- contact shadow ----------
+  const shadowTex = canvasTex(THREE, 256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, "rgba(0,0,0,.55)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -2 * R - 0.4; scene.add(shadow);
+
+  // ---------- state ----------
+  const S = { mode: "hero", lidOpen: 0, lidTarget: 0, explode: 0, explodeTarget: 0, spin: true, gait: null, host: null, visible: true };
+  const t0 = performance.now();
+
+  function layout() {
+    const e = S.explode, o = S.lidOpen;
+    lid.position.set(0, lidClosedY + o * 1.6 + e * 2.6, -o * 0.4);
+    lid.rotation.x = -o * 0.35;
+    battery.position.y = 0.41 + e * 1.2;
+    board.position.y = 0.38 + e * 2.0;
+    platform.position.y = 0.16 + e * 0.5;
+    strapG.position.y = -R - 0.02 - e * 1.4;
+    updateHarness(e);
+    axes.position.set(board.position.x + imu.position.x, board.position.y + 0.15, board.position.z + imu.position.z);
+  }
+
+  // hotspots (device page)
+  const HOT = [
+    { id: "lid", at: () => new THREE.Vector3(1.6, lid.position.y + 0.2, 0.6) },
+    { id: "board", at: () => new THREE.Vector3(1.48, board.position.y + 0.3, 0.1) },
+    { id: "imu", at: () => new THREE.Vector3(1.03, board.position.y + 0.15, 0.77) },
+    { id: "battery", at: () => new THREE.Vector3(-1.4, battery.position.y + 0.25, -0.45) },
+    { id: "usb", at: () => new THREE.Vector3(1.48, board.position.y + 0.25, -1.2) },
+    { id: "harness", at: () => new THREE.Vector3((recept.position.x + plug.position.x) / 2, recept.position.y + 0.3, 1.0) },
+    { id: "enclosure", at: () => new THREE.Vector3(-2.75, 0.7, 0.9) },
+    { id: "strap", at: () => new THREE.Vector3(-3.3, strapG.position.y + 1.6, 1.25) },
+  ];
+  let hotEls = null, onHot = null;
+  function attachHotspots(container, cb) {
+    container.innerHTML = "";
+    hotEls = HOT.map((h, i) => {
+      const b = document.createElement("button");
+      b.className = "hs"; b.textContent = i + 1; b.dataset.id = h.id; b.setAttribute("aria-label", h.id);
+      b.onclick = () => cb(h.id); container.appendChild(b); return b;
+    });
+    onHot = cb;
+  }
+  const insideIds = new Set(["board", "imu", "battery", "usb", "harness"]);
+  function updateHotspots() {
+    if (!hotEls || S.mode !== "device") return;
+    const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+    const v = new THREE.Vector3();
+    const inside = S.lidOpen > 0.5 || S.explode > 0.15;
+    HOT.forEach((hs, i) => {
+      v.copy(hs.at()); root.localToWorld(v); v.project(camera);
+      const el = hotEls[i];
+      el.style.left = ((v.x + 1) / 2 * w) + "px"; el.style.top = ((1 - v.y) / 2 * h) + "px";
+      el.classList.toggle("hide", v.z > 1 || (insideIds.has(hs.id) && !inside) || (hs.id === "lid" && false));
+    });
+  }
+
+  function setMode(mode, host) {
+    S.mode = mode; S.host = host;
+    host.prepend(renderer.domElement);
+    root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); pivot.rotation.set(0, 0, 0); pivot.position.set(0, 0, 0);
+    leg.visible = mode === "walk"; shadow.visible = mode !== "walk";
+    controls.enabled = mode !== "walk";
+    if (mode === "hero") { S.lidTarget = 0; S.explodeTarget = 0; S.spin = true; camera.position.set(11, 7.5, 14); controls.target.set(0, -2.2, 0); camera.fov = 30; }
+    if (mode === "device") { S.spin = false; camera.position.set(9.5, 14, 12); controls.target.set(0, 0.6, 0); camera.fov = 30; }
+    if (mode === "walk") { S.lidTarget = 0; S.explodeTarget = 0; S.lidOpen = 0; S.explode = 0; S.spin = false; camera.position.set(0, 1.5, 30); controls.target.set(0, 1.5, 0); camera.fov = 30; }
+    camera.updateProjectionMatrix(); controls.update(); resize();
+  }
+  function resize() {
+    if (!S.host) return;
+    const w = S.host.clientWidth, h = S.host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(document.body);
+  addEventListener("resize", resize);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!S.host || !S.host.getClientRects().length) return;
+    S.lidOpen += (S.lidTarget - S.lidOpen) * Math.min(1, dt * 6);
+    S.explode += (S.explodeTarget - S.explode) * Math.min(1, dt * 7);
+    layout();
+    const t = (now - t0) / 1000;
+    ledMat.emissiveIntensity = 1.2 + Math.max(0, Math.sin(t * 6)) * 2.5; ledLight.intensity = 0.3 + Math.max(0, Math.sin(t * 6)) * 0.9;
+    if (S.mode === "walk") {
+      // swing the lower leg around a "knee" 9 cm above the sensor
+      root.rotation.set(Math.PI / 2, 0, 0); root.position.set(0, -9, 0);
+      const g = S.gait || { swing: 0, bob: 0, roll: 0 };
+      pivot.rotation.z = g.swing; pivot.rotation.y = g.roll; pivot.position.set(0, 9 + g.bob, 0);
+    } else if (S.spin) {
+      root.rotation.y += dt * 0.25;
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    updateHotspots();
+  }
+  renderer.setAnimationLoop(frame);
+
+  return {
+    setMode, resize, attachHotspots, S, renderer, camera, controls,
+    setLid(open) { S.lidTarget = open ? 1 : 0; },
+    setExplode(v) { S.explodeTarget = v; },
+    setAxes(on) { axes.visible = on; },
+    setSpin(on) { S.spin = on; },
+    highlight(id) { hotEls?.forEach((b) => b.classList.toggle("on", b.dataset.id === id)); },
+  };
+}
+
+/* ======================================================================
+   Device page
+   ====================================================================== */
+const PARTS = [
+  ["lid", "Lid", "Snap-on ABS lid, hand-decorated. It keeps the electronics enclosed and protected during walking trials."],
+  ["board", "XIAO nRF52840 Sense", "Thumb-sized Bluetooth LE microcontroller. It reads the motion sensor and sends a 20-byte packet about every 60 ms."],
+  ["imu", "6-axis IMU", "Three-axis accelerometer and three-axis gyroscope on the board. Acceleration is sent in thousandths of g, angular velocity in tenths of °/s."],
+  ["battery", "150 mAh LiPo battery", "3.7 V rechargeable cell that makes the wearable fully wireless. Cushioned and insulated inside the enclosure."],
+  ["usb", "USB-C port", "Used for charging and firmware uploads. The lid comes off for access."],
+  ["harness", "Detachable battery harness", "Custom Molex PicoBlade harness: the battery leads end in a two-pin connector, so the battery can be unplugged and swapped without desoldering. Pull the Explode slider to see the two halves separate."],
+  ["enclosure", "Custom ABS enclosure", "Internal mounting platform, foam supports, electrical insulation and battery cushioning keep the parts from shifting during walking."],
+  ["strap", "Removable ankle strap", "Hook-and-loop strap that holds the sensor firmly against the ankle so it moves with the leg, not around it."],
+];
+function selectPart(id) {
+  document.querySelectorAll(".part").forEach((p) => p.classList.toggle("on", p.dataset.id === id));
+  W3?.highlight(id);
+  if (W3 && ["board", "imu", "battery", "usb", "harness"].includes(id) && W3.S.lidTarget === 0 && W3.S.explodeTarget < 0.15) { W3.setLid(true); $("lidBtn").textContent = "Close lid"; $("lidBtn").classList.add("on"); }
+  // the harness sits low between the battery and the front wall, so lift the parts to show it
+  if (W3 && id === "harness" && W3.S.explodeTarget < 0.5) { W3.setExplode(0.55); $("explode").value = 0.55; }
+}
+$("parts").innerHTML = PARTS.map(([id, t, d], i) => `<button class="part" data-id="${id}"><span class="k">${String(i + 1).padStart(2, "0")}</span><span><h3>${t}</h3><p>${d}</p></span></button>`).join("");
+document.querySelectorAll(".part").forEach((b) => (b.onclick = () => selectPart(b.dataset.id)));
+$("lidBtn").onclick = () => { if (!W3) return; const open = W3.S.lidTarget === 0; W3.setLid(open); $("lidBtn").textContent = open ? "Close lid" : "Open lid"; $("lidBtn").classList.toggle("on", open); };
+$("explode").oninput = (e) => W3?.setExplode(+e.target.value);
+$("axesBtn").onclick = () => { const on = !$("axesBtn").classList.contains("on"); $("axesBtn").classList.toggle("on", on); W3?.setAxes(on); };
+$("spinBtn").onclick = () => { const on = !$("spinBtn").classList.contains("on"); $("spinBtn").classList.toggle("on", on); W3?.setSpin(on); };
+$("photoBtn").onclick = () => { const on = $("photos").classList.toggle("on"); $("photoBtn").textContent = on ? "Hide real photos" : "Show real photos"; };
+W3?.attachHotspots($("hotspots"), selectPart);
+
+/* ======================================================================
+   Results page (measured values from the outdoor study)
+   ====================================================================== */
+const results = { all: { auc: .93202043, n: [649, 351, 321], f: [58, 295, 244], scored: 2185 }, P01: { auc: .9706, n: [325, 175, 163], f: [34, 163, 142], scored: 975 }, P02: { auc: .8934, n: [324, 176, 158], f: [24, 132, 102], scored: 1210 } };
+function showResults(key) {
+  const d = results[key], tn = d.n[0] - d.f[0], fp = d.f[0], tp = d.f[1] + d.f[2], altered = d.n[1] + d.n[2], fn = altered - tp, eligible = d.n.reduce((a, b) => a + b, 0);
+  $("aucLabel").textContent = key === "all" ? "Mean participant AUROC" : "Participant AUROC";
+  $("auc").textContent = d.auc.toFixed(3); $("detect").textContent = pct(tp, altered); $("detectN").textContent = fmt(tp) + " / " + fmt(altered) + " altered windows";
+  $("false").textContent = pct(fp, d.n[0]); $("falseN").textContent = fmt(fp) + " / " + fmt(d.n[0]) + " normal windows";
+  for (const [id, v] of Object.entries({ tn, fp, fn, tp })) $(id).textContent = fmt(v);
+  $("bars").innerHTML = ["Normal", "Slow", "Brisk"].map((name, i) => {
+    const rate = pct(d.f[i], d.n[i]);
+    return `<div class="barRow"><span>${name}</span><div class="barTrack" role="img" aria-label="${name} ${rate} flagged"><div class="barFill" style="width:0;background:${["var(--green)", "var(--blue)", "var(--coral)"][i]}" data-w="${rate}"></div></div><span class="barValue">${rate}</span></div>`;
+  }).join("");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".barFill").forEach((b) => (b.style.width = b.dataset.w))));
+  $("eligible").textContent = fmt(eligible) + " eligible windows · " + fmt(d.scored - eligible) + " excluded from performance summaries";
+  document.querySelectorAll("[data-filter]").forEach((b) => { const on = b.dataset.filter === key; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
+  drawCondChart(key);
+}
+
+/* native flag-rate chart (same counts as the results table) */
+function drawCondChart(focus) {
+  const svg = $("condChart"); if (!svg) return;
+  const P = { P01: results.P01, P02: results.P02 }, conds = ["Normal", "Slow", "Brisk"];
+  const W = 560, H = 470, L = 44, R = 10, T = 26, B = 40, ph = H - T - B;
+  const y = (v) => T + ph - v / 100 * ph;
+  const gw = (W - L - R) / 3, bw = Math.min(64, gw * 0.3);
+  let g = `<g font-family="JetBrains Mono, monospace" font-size="11" fill="#6d7b95">`;
+  for (let v = 0; v <= 100; v += 25) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#1b2538" : "#33415c"}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`;
+  g += `</g>`;
+  conds.forEach((c, i) => {
+    const cx = L + gw * i + gw / 2;
+    ["P01", "P02"].forEach((pid, k) => {
+      const d = P[pid], rate = 100 * d.f[i] / d.n[i], x = cx + (k ? 4 : -bw - 4);
+      const col = k ? "#b6a2fa" : "#76e1ef", dim = focus !== "all" && focus !== pid ? " dim" : "";
+      g += `<g class="bar${dim}" data-tip="${pid} · ${c}: ${rate.toFixed(1)}%  (${d.f[i]} / ${d.n[i]} windows)">
+        <rect x="${x}" y="${y(rate)}" width="${bw}" height="${y(0) - y(rate)}" rx="6" fill="${col}" fill-opacity="${i ? .9 : .55}"/>
+        <text x="${x + bw / 2}" y="${y(rate) - 8}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="600" font-size="15" fill="#ecf2ff">${rate.toFixed(1)}%</text></g>`;
+    });
+    g += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" fill="#ecf2ff">${c}</text>`;
+    g += `<text x="${cx}" y="${H}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#6d7b95">${i ? "detections ↑" : "false alarms ↓"}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H + 6}`); svg.innerHTML = g;
+  const tip = $("condTip"), fig = svg.closest("figure");
+  svg.querySelectorAll(".bar").forEach((el) => {
+    el.addEventListener("pointerenter", () => { tip.textContent = el.dataset.tip; tip.hidden = false; });
+    el.addEventListener("pointermove", (e) => { const r = fig.getBoundingClientRect(); tip.style.left = (e.clientX - r.left) + "px"; tip.style.top = (e.clientY - r.top) + "px"; });
+    el.addEventListener("pointerleave", () => (tip.hidden = true));
+  });
+}
+document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => showResults(b.dataset.filter)));
+showResults("all");
+
+/* ======================================================================
+   Try it — simulated recorder (drives the 3D sensor in walk mode)
+   ====================================================================== */
+const defs = { normal: { name: "Normal", color: "#73edbd", f: 1.1, a: 1, g: 1 }, slow: { name: "Slow", color: "#81afff", f: .72, a: .58, g: .55 }, brisk: { name: "Brisk", color: "#ff8595", f: 1.65, a: 1.45, g: 1.42 }, standing: { name: "Standing", color: "#ebc771", f: .4, a: .02, g: .02 }, transition: { name: "Transition", color: "#b6a2fa", f: .88, a: .7, g: .75 }, unlabeled: { name: "Unlabeled", color: "#8d99b4", f: 1, a: .8, g: .9 } };
+let running = false, condition = "normal", samples = [], events = [], total = 0, startAt = 0, elapsed = 0, tickId = null, phase = 0, amp = 1;
+for (const [key, d] of Object.entries(defs)) {
+  const b = document.createElement("button"); b.className = "condition"; b.dataset.condition = key; b.style.setProperty("--c", d.color);
+  b.innerHTML = '<span class="sw"></span>' + d.name; b.addEventListener("click", () => setCondition(key)); $("conditions").append(b);
+}
+function setCondition(key) {
+  condition = key;
+  document.querySelectorAll("[data-condition]").forEach((b) => { const on = b.dataset.condition === key; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
+  if (running && events.at(-1)?.key !== key) { events.push({ key, t: elapsed }); drawTimeline(); $("eventText").textContent = defs[key].name + " marked at " + formatTime(elapsed); }
+}
+function formatTime(s) { const n = Math.floor(s); return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"); }
+function update() {
+  elapsed = (performance.now() - startAt) / 1000;
+  const d = defs[condition], t = elapsed;
+  phase += 2 * Math.PI * d.f / 16;
+  const wave = (o) => Math.sin(phase + o) + .18 * Math.sin(2 * phase + o), noise = () => Math.random() - .5;
+  samples.push({ t, a: [d.a * (.55 * wave(0) + .09 * noise()), -1 + d.a * (.8 * wave(2) + .15 * noise()), d.a * (.95 * wave(4) + .12 * noise())], g: [d.g * (240 * wave(.4) + 20 * noise()), d.g * (95 * wave(2.4) + 10 * noise()), d.g * (65 * wave(4.5) + 8 * noise())] });
+  total++;
+  while (samples.length && samples[0].t < t - 20) samples.shift();
+  $("timer").textContent = formatTime(elapsed); $("count").textContent = fmt(total) + " samples";
+  const s = samples.at(-1);
+  $("readout").innerHTML = ["aX", "aY", "aZ"].map((k, i) => `<div>${k}<b>${(s.a[i] >= 0 ? "+" : "") + s.a[i].toFixed(2)}</b></div>`).join("") + ["gX", "gY", "gZ"].map((k, i) => `<div>${k}<b>${(s.g[i] >= 0 ? "+" : "") + s.g[i].toFixed(0)}</b></div>`).join("");
+  draw(); drawTimeline();
+}
+function drawTimeline() {
+  const host = $("timeline"); host.replaceChildren(); const end = elapsed || .001;
+  events.forEach((e, i) => { const p = document.createElement("span"); p.style.background = defs[e.key].color; p.style.width = (100 * Math.max(0, (events[i + 1]?.t ?? end) - e.t) / end) + "%"; p.title = defs[e.key].name + " from " + formatTime(e.t); host.append(p); });
+  host.setAttribute("aria-label", events.map((e) => defs[e.key].name + " from " + formatTime(e.t)).join(", ") || "Empty condition timeline");
+}
+function chart(id, field, lo, hi) {
+  const c = $(id); if (!c.offsetParent) return;
+  const r = c.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height), dpr = Math.min(2, devicePixelRatio || 1);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const left = 40, right = w - 8, top = 10, bottom = h - 20, start = Math.max(0, elapsed - 20), end = Math.max(20, elapsed);
+  const xx = (t) => left + (t - start) / (end - start) * (right - left), yy = (v) => bottom - (v - lo) / (hi - lo) * (bottom - top);
+  ctx.font = "10px JetBrains Mono, monospace"; ctx.fillStyle = "#6d7b95"; ctx.strokeStyle = "#1e283c"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = top + i * (bottom - top) / 4; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); ctx.fillText((hi - (hi - lo) * i / 4).toFixed(field === "a" ? 1 : 0), 0, y + 3); }
+  for (let i = 0; i <= 4; i++) { const x = left + i * (right - left) / 4; ctx.fillText((start + (end - start) * i / 4).toFixed(0) + "s", Math.min(x, right - 18), h - 4); }
+  ctx.save(); ctx.beginPath(); ctx.rect(left, top, right - left, bottom - top); ctx.clip();
+  for (let i = 0; i < events.length; i++) { const e = events[i], a = Math.max(start, e.t), b = Math.min(end, events[i + 1]?.t ?? elapsed); if (b > a) { ctx.globalAlpha = .09; ctx.fillStyle = defs[e.key].color; ctx.fillRect(xx(a), top, xx(b) - xx(a), bottom - top); } }
+  ctx.globalAlpha = 1;
+  ["#ff8595", "#73edbd", "#76e1ef"].forEach((color, i) => { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); samples.forEach((s, j) => { const x = xx(s.t), y = yy(s[field][i]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); });
+  ctx.restore();
+}
+function draw() { chart("acc", "a", -3, 3); chart("gyro", "g", -450, 450); }
+function stop() { if (!running) return; running = false; clearInterval(tickId); tickId = null; $("start").disabled = false; $("stop").disabled = true; $("status").textContent = "Simulation stopped. Nothing was uploaded."; draw(); }
+function reset() { stop(); samples = []; events = []; total = 0; elapsed = 0; phase = 0; $("timer").textContent = "00:00"; $("count").textContent = "0 samples"; $("readout").innerHTML = ""; $("status").textContent = "Ready to start a simulated recording."; $("eventText").textContent = "Condition changes are timestamped during the simulation."; draw(); drawTimeline(); }
+$("start").addEventListener("click", () => { if (running) return; reset(); running = true; startAt = performance.now(); events = [{ key: condition, t: 0 }]; $("status").textContent = "Recording simulated motion"; $("start").disabled = true; $("stop").disabled = false; tickId = setInterval(update, 62.5); update(); });
+$("stop").addEventListener("click", stop); $("reset").addEventListener("click", reset);
+setCondition("normal");
+// smooth gait pose for the 3D view (runs even when not recording, so the sensor idles with the chosen condition)
+let gphase = 0, glast = performance.now();
+(function gaitLoop(now) {
+  const dt = Math.min(0.05, (now - glast) / 1000); glast = now;
+  const d = defs[condition];
+  amp += (d.g - amp) * Math.min(1, dt * 3);
+  gphase += 2 * Math.PI * d.f * dt * (running ? 1 : 0.6);
+  if (W3) W3.S.gait = { swing: 0.3 * amp * Math.sin(gphase), bob: 0.35 * amp * Math.max(0, Math.sin(2 * gphase)), roll: 0.08 * amp * Math.sin(gphase + 1) };
+  requestAnimationFrame(gaitLoop);
+})(performance.now());
+
+/* ======================================================================
+   Method page — draggable 4 s window + live 24-feature table
+   ====================================================================== */
+const SIG = (() => {
+  const fs = 16, n = fs * 30, out = { t: [], ch: [[], [], [], [], [], []] };
+  let ph = 0, rnd = 7;
+  const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647) - .5;
+  for (let i = 0; i < n; i++) {
+    const t = i / fs, seg = t < 10 ? 1 : t < 20 ? 0.58 : 1.45, f = t < 10 ? 1.1 : t < 20 ? .72 : 1.65;
+    ph += 2 * Math.PI * f / fs;
+    const w = (o) => Math.sin(ph + o) + .18 * Math.sin(2 * ph + o);
+    out.t.push(t);
+    const v = [seg * (.55 * w(0) + .09 * rand()), -1 + seg * (.8 * w(2) + .15 * rand()), seg * (.95 * w(4) + .12 * rand()), seg * (240 * w(.4) + 20 * rand()), seg * (95 * w(2.4) + 10 * rand()), seg * (65 * w(4.5) + 8 * rand())];
+    v.forEach((x, k) => out.ch[k].push(x));
+  }
+  return out;
+})();
+let winStart = 3;
+const CH = [["aX", "#ff8595"], ["aY", "#73edbd"], ["aZ", "#76e1ef"], ["gX", "#ff8595"], ["gY", "#73edbd"], ["gZ", "#76e1ef"]];
+function drawWindow() {
+  const c = $("winCanvas"); if (!c.offsetParent) return;
+  const r = c.getBoundingClientRect(), w = r.width, h = r.height, dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = 8, Rr = w - 8, T = 18, B = h - 22, x = (t) => L + t / 30 * (Rr - L), y = (v) => (T + B) / 2 - v / 320 * (B - T) / 2;
+  g.font = "10px JetBrains Mono, monospace"; g.fillStyle = "#6d7b95";
+  [["normal", 0, 10, "#73edbd"], ["slow", 10, 20, "#81afff"], ["brisk", 20, 30, "#ff8595"]].forEach(([n, a, b, col]) => { g.globalAlpha = .07; g.fillStyle = col; g.fillRect(x(a), T, x(b) - x(a), B - T); g.globalAlpha = 1; g.fillStyle = col; g.fillText(n, x(a) + 6, T - 5); });
+  g.strokeStyle = "#ff8595"; g.lineWidth = 1.3; g.beginPath(); SIG.t.forEach((t, i) => { const yy = y(SIG.ch[3][i]); i ? g.lineTo(x(t), yy) : g.moveTo(x(t), yy); }); g.stroke();
+  // ghost of next windows (1 s step)
+  for (let k = 1; k <= 3; k++) { const a = winStart + k; if (a + 4 > 30) break; g.strokeStyle = `rgba(118,225,239,${0.35 - k * 0.09})`; g.setLineDash([4, 4]); g.strokeRect(x(a), T + 4 * k, x(a + 4) - x(a), B - T - 8 * k); }
+  g.setLineDash([]);
+  g.fillStyle = "rgba(118,225,239,.13)"; g.fillRect(x(winStart), T, x(winStart + 4) - x(winStart), B - T);
+  g.strokeStyle = "#76e1ef"; g.lineWidth = 2; g.strokeRect(x(winStart), T, x(winStart + 4) - x(winStart), B - T);
+  g.fillStyle = "#6d7b95"; for (let s = 0; s <= 30; s += 5) g.fillText(s + "s", Math.min(x(s), Rr - 18), h - 6);
+  g.fillStyle = "#9baac1"; g.fillText("gX (°/s)", L, h - 6 - 12);
+  // features
+  const idx = SIG.t.map((t, i) => (t >= winStart && t < winStart + 4 ? i : -1)).filter((i) => i >= 0);
+  $("winInfo").textContent = `window ${winStart.toFixed(1)}–${(winStart + 4).toFixed(1)} s · ${idx.length} samples · next window starts at ${(winStart + 1).toFixed(1)} s`;
+  const rows = CH.map(([name, col], k) => {
+    const v = idx.map((i) => SIG.ch[k][i]), m = v.reduce((a, b) => a + b, 0) / v.length;
+    const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length), rms = Math.sqrt(v.reduce((a, b) => a + b * b, 0) / v.length), rg = Math.max(...v) - Math.min(...v);
+    const d = k < 3 ? 3 : 1;
+    return `<tr><td style="--c:${col}">${name}</td><td>${m.toFixed(d)}</td><td>${sd.toFixed(d)}</td><td>${rms.toFixed(d)}</td><td>${rg.toFixed(d)}</td></tr>`;
+  });
+  $("featTable").innerHTML = `<tr><th>ch</th><th>mean</th><th>std</th><th>rms</th><th>range</th></tr>` + rows.join("");
+}
+(() => {
+  const c = $("winCanvas"); let drag = false;
+  const setFrom = (ev) => { const r = c.getBoundingClientRect(); const t = (ev.clientX - r.left - 8) / (r.width - 16) * 30 - 2; winStart = Math.max(0, Math.min(26, Math.round(t))); drawWindow(); };
+  c.addEventListener("pointerdown", (e) => { drag = true; c.setPointerCapture(e.pointerId); setFrom(e); });
+  c.addEventListener("pointermove", (e) => drag && setFrom(e));
+  c.addEventListener("pointerup", () => (drag = false));
+  addEventListener("resize", drawWindow);
+})();
+
+/* ======================================================================
+   Router
+   ====================================================================== */
+const stages = { home: ["hero", "stageHome"], device: ["device", "stageDevice"], try: ["walk", "stageTry"] };
+function route() {
+  const name = (location.hash.replace(/^#\/?/, "") || "home").split(/[?/]/)[0];
+  const page = document.querySelector(`[data-page="${name}"]`) ? name : "home";
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.dataset.page === page));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
+  if (W3 && stages[page]) W3.setMode(stages[page][0], $(stages[page][1]));
+  if (page === "try") draw();
+  if (page === "method") drawWindow();
+  if (page === "results") showResults(document.querySelector("[data-filter].active")?.dataset.filter || "all");
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+window.__gt = { W3 };
+</script>
+</body>
+</html>
